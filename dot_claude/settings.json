@@ -41,7 +41,6 @@
       "Bash(rm -rf:*)",
       "Bash(rm -fr:*)",
       "Bash(rm --recursive:*)",
-      "Bash(git push:*)",
       "Bash(git add -f:*)",
       "Bash(git add --force:*)",
       "Bash(git commit --no-verify:*)",

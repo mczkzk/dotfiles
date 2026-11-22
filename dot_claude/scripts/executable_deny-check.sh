@@ -22,8 +22,25 @@ check_recursive_rm() {
   fi
 }
 
+# Deny anything that skips or replaces the git hooks that scan for secrets before commit and push
+check_git_hook_bypass() {
+  local cmd="$1"
+  cmd="${cmd#"${cmd%%[![:space:]]*}"}"
+  [[ "$cmd" =~ (^|[[:space:]])git[[:space:]] ]] || return 0
+  if [[ "$cmd" =~ --no-verify ]] || [[ "$(echo "$cmd" | tr '[:upper:]' '[:lower:]')" == *core.hookspath* ]]; then
+    echo "Error: Command denied: skipping git hooks is not allowed: '$cmd'" >&2
+    exit 2
+  fi
+  # git commit -n is short for --no-verify (also inside combined flags like -an)
+  if [[ "$cmd" =~ (^|[[:space:]])commit[[:space:]] ]] && [[ "$cmd" =~ [[:space:]]-[a-zA-Z]*n[a-zA-Z]*([[:space:]]|$) ]]; then
+    echo "Error: Command denied: git commit -n skips git hooks: '$cmd'" >&2
+    exit 2
+  fi
+}
+
 # Check full command and each subcommand for recursive rm
 check_recursive_rm "$command"
+check_git_hook_bypass "$command"
 temp_rm="${command//;/$'\n'}"
 temp_rm="${temp_rm//&&/$'\n'}"
 temp_rm="${temp_rm//\|\|/$'\n'}"
@@ -32,14 +49,16 @@ IFS=$'\n'
 for part in $temp_rm; do
   [ -z "$(echo "$part" | tr -d '[:space:]')" ] && continue
   check_recursive_rm "$part"
+  check_git_hook_bypass "$part"
 done
 unset IFS
 
 # Read deny patterns from settings.json
 settings_file="$HOME/.claude/settings.json"
 
-# Get all deny patterns for Bash commands
-deny_patterns=$(jq -r '.permissions.deny[] | select(startswith("Bash(")) | gsub("^Bash\\("; "") | gsub("\\)$"; "")' "$settings_file" 2>/dev/null)
+# Get all deny patterns for Bash commands.
+# "git add -f:*" means "starts with git add -f", so turn the trailing ":*" into a glob "*"
+deny_patterns=$(jq -r '.permissions.deny[] | select(startswith("Bash(")) | gsub("^Bash\\("; "") | gsub("\\)$"; "") | gsub(":\\*$"; "*")' "$settings_file" 2>/dev/null)
 
 # Function to check if command matches deny pattern
 matches_deny_pattern() {
