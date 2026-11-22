@@ -19,7 +19,7 @@ cpush() {
   status_output=$(chezmoi status 2>/dev/null)
 
   if [[ -z "$status_output" ]]; then
-    cd "$src" && git add . && git commit -m "update dotfiles" && git push
+    cd "$src" && git add . && { git diff --cached --quiet || git commit -m "update dotfiles"; } && git push
     return
   fi
 
@@ -47,5 +47,5 @@ cpush() {
   # Stop before committing so a half-synced state is not pushed
   (( has_conflict )) && return 1
 
-  cd "$src" && git add . && git commit -m "update dotfiles" && git push
+  cd "$src" && git add . && { git diff --cached --quiet || git commit -m "update dotfiles"; } && git push
 }
