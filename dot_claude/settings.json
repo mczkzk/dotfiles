@@ -14,13 +14,11 @@
       "Bash(npm:*)",
       "Bash(pnpm:*)",
       "Bash(yarn:*)",
-      "Bash(node:*)",
       "Bash(ls:*)",
       "Bash(mv:*)",
       "Bash(cp:*)",
       "Bash(mkdir:*)",
       "Bash(touch:*)",
-      "Bash(chmod:*)",
       "Bash(grep:*)",
       "Bash(rg:*)",
       "Bash(find:*)",
@@ -31,7 +29,6 @@
       "Bash(pwd:*)",
       "Bash(cut:*)",
       "Bash(sort:*)",
-      "Bash(rm:*)",
       "Bash(tree:*)",
       "Bash(chezmoi:*)",
       "WebSearch"
@@ -78,6 +75,7 @@
     ],
     "defaultMode": "auto"
   },
+  "model": "fable",
   "hooks": {
     "PreToolUse": [
       {
@@ -135,9 +133,6 @@
     }
   },
   "effortLevel": "xhigh",
-  "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
-  "skipAutoPermissionPrompt": true,
   "pluginConfigs": {
     "ponytail@ponytail": {
       "options": {
@@ -145,5 +140,13 @@
         "sendNames": true
       }
     }
+  },
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "skipAutoPermissionPrompt": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults"
+    ]
   }
 }
