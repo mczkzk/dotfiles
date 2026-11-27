@@ -4,6 +4,9 @@
 # repository's own hook, because a global core.hooksPath stops git from
 # running .git/hooks (git-lfs and other tools install hooks there).
 
+# GUI apps such as Obsidian start git without the Homebrew path
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+
 name=$(basename "$0")
 config="$HOME/.config/gitleaks/gitleaks.toml"
 local_hook="$(git rev-parse --git-common-dir)/hooks/$name"
