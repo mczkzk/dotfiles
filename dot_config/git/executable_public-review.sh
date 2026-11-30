@@ -71,6 +71,8 @@ answer=$(claude -p --model sonnet --tools "" --no-session-persistence --setting-
 
 case "$(head -n 1 <<<"$answer")" in
 "VERDICT: PASS")
+  # Said out loud so a silent push is not mistaken for a skipped review
+  echo "[public-review] Read the new text. Nothing specific to an employer or project." >&2
   exit 0
   ;;
 "VERDICT: BLOCK")
