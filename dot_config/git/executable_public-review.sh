@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reviews a diff that is about to become public. Reads the diff on stdin.
+# Reviews a diff that is about to leave for a repository outside the employer's organization. Reads the diff on stdin.
 # Exits 0 when nothing in it belongs to a specific employer or project, 1 otherwise.
 # A word list cannot keep up with internal names, so a model reads the diff instead.
 # Used by ~/.config/git/hooks/dispatch (before push) and by the commit skill.
@@ -7,21 +7,25 @@
 # GUI apps and git hooks may start without the user's shell path
 PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
 
-# "public-review.sh --needed <remote url>" exits 0 when pushes to that remote become public.
-# Nobody remembers to mark a new repository, so the remote is asked instead:
-# a repository that answers without a login is public.
-# "git config --local publicreview.enabled true|false" overrides the answer.
+# "public-review.sh --needed <remote url>" exits 0 when pushes to that remote need the review.
+# Private is not the same as safe: a private repository can be opened up later, and an
+# account can be broken into. So the test is who owns the remote, not whether it is public.
+# Owners listed in the trusted file (an employer's organization) may hold that employer's
+# names. Every other owner is reviewed, public or private.
+# "git config --local publicreview.enabled true|false" overrides the answer for one repository.
 if [ "$1" = "--needed" ]; then
   setting=$(git config --get publicreview.enabled)
   [ "$setting" = "true" ] && exit 0
   [ "$setting" = "false" ] && exit 1
-  # Only GitHub can be asked this way. Other hosts are left to the setting above.
-  slug=$(sed -nE 's#^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)([^/]+/[^/]+)$#\2#p' <<<"${2%.git}")
-  [ -z "$slug" ] && exit 1
-  status=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://api.github.com/repos/$slug")
-  # 404 is the only answer that proves the repository is private. Anything else gets reviewed.
-  [ "$status" != "404" ]
-  exit $?
+  # Only GitHub remotes name their owner in a known place. Other hosts are left to the setting above.
+  owner=$(sed -nE 's#^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)([^/]+)/[^/]+$#\2#p' <<<"${2%.git}")
+  [ -z "$owner" ] && exit 1
+  trusted="$HOME/.config/git/public-review-trusted-owners.txt"
+  # A missing list trusts nobody, so a machine that is not set up yet reviews too much rather than too little
+  if [ -f "$trusted" ] && grep -qixF "$owner" "$trusted"; then
+    exit 1
+  fi
+  exit 0
 fi
 
 hints="$HOME/.config/git/public-review-hints.txt"
