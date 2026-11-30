@@ -34,6 +34,11 @@
   .box b.h { display: block; margin-bottom: 6px; }
   .box ul { margin: 6px 0 0; padding-left: 22px; }
   .note { color: var(--sub); font-size: 14px; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .src { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .src .where { background: var(--th); padding: 6px 12px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  .src pre { margin: 0; padding: 12px; background: var(--bg); font-size: 13px; line-height: 1.6; overflow-x: auto; }
+  .src pre .add { display: block; background: var(--hit); margin: 0 -12px; padding: 0 12px; }
   .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
   .steps > li { counter-increment: s; border-top: 1px solid var(--line); padding: 18px 0 4px; }
   .steps > li:first-child { border-top: 0; }
@@ -89,6 +94,13 @@
     <tr><td>途中の値</td><td class="n">62</td><td class="n">8</td></tr>
     <tr class="hit"><td>結論になる値</td><td class="n">14</td><td class="n">0</td></tr>
   </table></div>
+
+  <!-- コードの抜粋 (コードの解説のとき)。足した行は span.add で囲む。span.add はブロックなので、続けて書いても改行される -->
+  <div class="src">
+    <div class="where">path/to/file.js 10〜14 行目</div>
+<pre>const before = 1;
+<span class="add">const added = before + 1;</span>return added;</pre>
+  </div>
 
   <!-- 動画 -->
   <figure>

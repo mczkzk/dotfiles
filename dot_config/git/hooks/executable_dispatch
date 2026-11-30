@@ -50,6 +50,14 @@ pre-push)
       range="$local_sha --not --remotes=$1"
     fi
     gitleaks git --log-opts="$range" --redact --no-banner -c "$config" || scan_failed
+    # Pushes that become public also get their new text read for employer or project specifics.
+    # $2 is the URL git is pushing to.
+    if [ "$PUBLIC_REVIEW_SKIP" != "1" ] && "$HOME/.config/git/public-review.sh" --needed "$2"; then
+      # $range holds several arguments when the branch is new, so it must stay unquoted
+      # shellcheck disable=SC2086
+      git log -p --no-color --format='+commit message: %s' $range |
+        "$HOME/.config/git/public-review.sh" || exit 1
+    fi
   done <<<"$refs"
   if [ -x "$local_hook" ]; then
     "$local_hook" "$@" <<<"$refs"

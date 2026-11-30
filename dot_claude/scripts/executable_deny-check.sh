@@ -25,6 +25,11 @@ check_recursive_rm() {
 # Deny anything that skips or replaces the git hooks that scan for secrets before commit and push
 check_git_hook_bypass() {
   local cmd="$1"
+  # Only a person may wave the public-repository review through
+  if [[ "$cmd" == *PUBLIC_REVIEW_SKIP* ]]; then
+    echo "Error: Command denied: skipping the public review is not allowed: '$cmd'" >&2
+    exit 2
+  fi
   cmd="${cmd#"${cmd%%[![:space:]]*}"}"
   [[ "$cmd" =~ (^|[[:space:]])git[[:space:]] ]] || return 0
   if [[ "$cmd" =~ --no-verify ]] || [[ "$(echo "$cmd" | tr '[:upper:]' '[:lower:]')" == *core.hookspath* ]]; then
