@@ -6,6 +6,11 @@
 - Bold important parts in responses
 - Never use em dashes (—) in English text. Use periods, commas, or parentheses instead
 
+## Explanation level
+- My level per field is in @~/.claude/reader-profile.md. Match every explanation written for me to it
+- Above my level: keep the real term or idea and explain it briefly where it first appears, so I learn it. Do not avoid it. Below my level: do not explain
+- This is for explanations to me only. Text for other readers (PR bodies, tickets, reports for others) does not use it
+
 ## Git
 - When a file or directory is not found by Glob, Grep, or `git add` (despite existing on disk), ALWAYS check ignore rules in this order:
   1. `.gitignore`
