@@ -1,6 +1,6 @@
 ---
 name: output-validity-checker
-model: sonnet
+model: opus
 description: "Adversarial reviewer that attacks a change's output validity: constructs normal-but-unbalanced or partitioned inputs the ticket's examples don't cover and checks whether the feature can return no valid result (infeasible / empty / error). Use during PR review for solvers, optimizers, validators, allocators, and calculations."
 tools:
   - Read

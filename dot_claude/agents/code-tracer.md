@@ -1,6 +1,6 @@
 ---
 name: code-tracer
-model: sonnet
+model: opus
 description: "Traces code execution paths and dependency chains. Use when you need to understand how code flows through the system or map dependencies between components."
 tools:
   - Read
