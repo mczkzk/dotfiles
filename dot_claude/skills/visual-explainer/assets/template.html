@@ -34,6 +34,13 @@
   .box b.h { display: block; margin-bottom: 6px; }
   .box ul { margin: 6px 0 0; padding-left: 22px; }
   .note { color: var(--sub); font-size: 14px; }
+  :root { --link: #0b5cad; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --link: #7ab8ff; } }
+  :root[data-theme="dark"] { --link: #7ab8ff; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  svg a text { fill: var(--link); text-decoration: underline; }
+  .links { margin: 8px 0 0; padding-left: 22px; font-size: 15px; }
+  .links li { margin: 2px 0; overflow-wrap: anywhere; }
   code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
   .src { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .src .where { background: var(--th); padding: 6px 12px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
