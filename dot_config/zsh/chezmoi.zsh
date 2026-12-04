@@ -12,6 +12,19 @@ alias cdiff='chezmoi diff'
 alias cupdate='chezmoi update'
 alias cvi='chezmoi edit'
 
+# Reads the new text for employer or project names before committing.
+# The push hook catches it too, but only after the commit exists and has to be amended.
+_cpush_commit() {
+  git add . || return 1
+  if ! git diff --cached --quiet; then
+    if [[ "$PUBLIC_REVIEW_SKIP" != "1" ]] && ~/.config/git/public-review.sh --needed "$(git remote get-url origin)"; then
+      git diff --cached | ~/.config/git/public-review.sh || return 1
+    fi
+    git commit -m "update dotfiles" || return 1
+  fi
+  git push
+}
+
 # Sync and push: auto-detect which side changed per file
 cpush() {
   local src="$(chezmoi source-path)"
@@ -19,7 +32,7 @@ cpush() {
   status_output=$(chezmoi status 2>/dev/null)
 
   if [[ -z "$status_output" ]]; then
-    cd "$src" && git add . && { git diff --cached --quiet || git commit -m "update dotfiles"; } && git push
+    cd "$src" && _cpush_commit
     return
   fi
 
@@ -47,5 +60,5 @@ cpush() {
   # Stop before committing so a half-synced state is not pushed
   (( has_conflict )) && return 1
 
-  cd "$src" && git add . && { git diff --cached --quiet || git commit -m "update dotfiles"; } && git push
+  cd "$src" && _cpush_commit
 }
