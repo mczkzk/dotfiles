@@ -130,4 +130,3 @@ Defined in `agents/`, invoked by skills via the Agent tool.
 - [Hooks](https://code.claude.com/docs/en/hooks-guide) — Automate workflows around tool events
 - [MCP](https://code.claude.com/docs/en/mcp) — Connect external tools and services
 - [Permissions](https://code.claude.com/docs/en/permissions) — Configure tool access and allowlists
-- [Agent Teams](https://code.claude.com/docs/en/agent-teams) — Coordinate multiple Claude instances as a team (experimental)
