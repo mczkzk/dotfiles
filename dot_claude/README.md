@@ -41,7 +41,7 @@ dot_claude/
 | `/visual-explainer` | manual/auto | Interactive. Explain a mechanism, cause, or open question as one HTML report built from real screenshots, diagrams, video, and measured numbers (published as a private Artifact, optional PDF via headless Chrome). For study topics such as math, the page is built around interactive diagrams |
 | `/catchup` | manual/auto | One-shot. Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
 | `/spike-branch` | manual | Interactive. Spike implementation on throwaway branch, document findings, split into subtasks |
-| `/deep-dive` | manual | Interactive. Discuss based on findings |
+| `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything (written rules, actual practice counted in full, counter-examples). For root causes, test several hypotheses against each other. Never answer while a checkable item is left unchecked |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual | Interactive. Discuss repo name, create GitHub repo (local-first or GitHub-first) |
 | `/chezmoi-edit` | manual/auto | Auto-resolves chezmoi source path when editing managed files under ~/ |
@@ -94,13 +94,11 @@ Defined in `agents/`, invoked by skills via the Agent tool.
 | `symmetry-checker` | sonnet | pr-review | Find asymmetric validation / control-flow gaps |
 | `output-validity-checker` | sonnet | pr-review | Adversarially test whether normal input can yield no valid result |
 
-Note: `/deep-dive` also supports **agent teams** (experimental) for parallel hypothesis-driven investigation where teammates debate and disprove each other's theories. Enabled via `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in settings.json.
-
 ## Plugins / MCP
 
 ### Required by skills
 - Slack MCP — Used by `/pr-review` for discussion context (MCP registry)
-- Atlassian MCP — Used by `/pr-review`, `/custom-feature-dev`, `/deep-dive` for JIRA context (MCP registry). `/jira-fetch` calls the JIRA REST API directly with `.jira.env` instead
+- Atlassian MCP — Used by `/pr-review`, `/custom-feature-dev`, `/dig` for JIRA context (MCP registry). `/jira-fetch` calls the JIRA REST API directly with `.jira.env` instead
 
 ### [Bundled skills](https://code.claude.com/docs/en/skills#bundled-skills) (included with Claude Code)
 - simplify — Code quality pass with 3 parallel agents (reuse, quality, efficiency). Called by `/custom-simplify`

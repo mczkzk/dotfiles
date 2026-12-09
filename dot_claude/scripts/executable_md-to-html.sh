@@ -11,7 +11,8 @@
 #   who to mention) and are not copied.
 #   A "### " heading without notes stays a normal heading inside the post,
 #   and a page without any post heading is one post (kept as before, for JIRA comments).
-#   Posts get an empty line between blocks because Slack drops paragraph spacing on paste.
+#   Posts get an empty line between blocks separated by a blank line, because Slack drops paragraph spacing on paste.
+#   Blocks written on consecutive lines (a bold line and its list) stay together.
 #   Consecutive lines form one paragraph with line breaks, a blank line starts a new one.
 #   Also supported: "> " quotes, ``` code blocks, `code`, ~~strike~~, tables, links.
 #
@@ -37,10 +38,16 @@ def inline(t):
 
 def render(lines, gap=False):
     # gap: Slack drops the space between pasted paragraphs, so posts get an explicit empty line between blocks
-    out, para, i = [], [], 0
+    # gaps[n] is True when a blank line came before block n, so blocks written right after each other stay together
+    out, gaps, para, i = [], [], [], 0
+    blank = [True]
+    def add(block):
+        out.append(block)
+        gaps.append(blank[0])
+        blank[0] = False
     def flush():
         if para:
-            out.append("<p>" + "<br>".join(inline(l) for l in para) + "</p>")
+            add("<p>" + "<br>".join(inline(l) for l in para) + "</p>")
             para.clear()
     while i < len(lines):
         line = lines[i]
@@ -51,7 +58,7 @@ def render(lines, gap=False):
             while i < len(lines) and not lines[i].startswith("```"):
                 code.append(lines[i])
                 i += 1
-            out.append("<pre><code>" + html.escape("\n".join(code)) + "</code></pre>")
+            add("<pre><code>" + html.escape("\n".join(code)) + "</code></pre>")
             i += 1
             continue
         if line.startswith("> "):
@@ -60,7 +67,7 @@ def render(lines, gap=False):
             while i < len(lines) and lines[i].startswith("> "):
                 quote.append(inline(lines[i][2:]))
                 i += 1
-            out.append("<blockquote><p>" + "<br>".join(quote) + "</p></blockquote>")
+            add("<blockquote><p>" + "<br>".join(quote) + "</p></blockquote>")
             continue
         if line.startswith("|"):
             flush()
@@ -71,7 +78,7 @@ def render(lines, gap=False):
                 i += 1
             head = "".join(f"<th>{inline(c)}</th>" for c in rows[0])
             cells = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
-            out.append(f"<table><tr>{head}</tr>{cells}</table>")
+            add(f"<table><tr>{head}</tr>{cells}</table>")
             continue
         if re.match(r"^(- |\d+\. )", line):
             flush()
@@ -82,20 +89,23 @@ def render(lines, gap=False):
                 items.append(f"<li>{inline(item)}</li>")
                 i += 1
             tag = "ol" if ordered else "ul"
-            out.append(f"<{tag}>" + "".join(items) + f"</{tag}>")
+            add(f"<{tag}>" + "".join(items) + f"</{tag}>")
             continue
         heading = re.match(r"^(#{1,6})\s+(.*)", line)
         if heading:
             flush()
             level = len(heading.group(1))
-            out.append(f"<h{level}>{inline(heading.group(2))}</h{level}>")
+            add(f"<h{level}>{inline(heading.group(2))}</h{level}>")
         elif line.strip():
             para.append(line)
         else:
             flush()
+            blank[0] = True
         i += 1
     flush()
-    return ("<p><br></p>" if gap else "").join(out)
+    if not gap:
+        return "".join(out)
+    return "".join(("<p><br></p>" if n and g else "") + b for n, (b, g) in enumerate(zip(out, gaps)))
 
 def card(heading, lines, gap=True):
     notes = []
@@ -109,7 +119,13 @@ def card(heading, lines, gap=True):
             f'<div class=post>{render(lines, gap)}</div></section>')
 
 lines = body.strip().split("\n")
-starts = [i for i, l in enumerate(lines)
+# Slack rewrites these on paste, so warn before the draft is copied
+for n, l in enumerate(lines, 1):
+    if re.match(r"^\*\*\d+\. ", l):
+        print(f"warning line {n}: a bold line starting with a number becomes a numbered list in Slack (use ① or a word)", file=sys.stderr)
+    if re.search(r"\d:\d{2}:\d", l):
+        print(f"warning line {n}: a time with seconds like 17:18:19 turns :18: into an emoji in Slack (drop the seconds)", file=sys.stderr)
+starts =[i for i, l in enumerate(lines)
           if l.startswith("### ") and i + 1 < len(lines) and lines[i + 1].startswith("> ")]
 if starts:
     parts = [render(lines[:starts[0]])]
