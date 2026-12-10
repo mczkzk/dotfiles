@@ -32,6 +32,8 @@ Both the home file and the chezmoi source changed, so `cpush` stops without comm
 - `brew bundle` (install new packages)
 - `brew bundle cleanup --force` (remove old packages)
 
+**Terraform is not in the Brewfile for now.** Homebrew core no longer ships it, so it has to come from HashiCorp's own tap (`tap "hashicorp/tap"` and `brew "hashicorp/tap/terraform"`), which always installs the latest version. HashiCorp's GitHub was breached on 2026-12-05 and they ask users to pause automated upgrades (HCSEC-2026-64). Add the two lines back once that advisory is lifted. On a machine that already has Terraform, do not upgrade it until then.
+
 ## Setup on New Machine
 
 **1. Backup existing dotfiles:**
@@ -48,9 +50,9 @@ mkdir -p ~/dotfiles_backup
 
 Install [Homebrew](https://brew.sh/) first, then:
 ```bash
-brew install chezmoi age
+brew install chezmoi
 ```
-`age` is needed before the first apply, because chezmoi calls it to decrypt the encrypted files.
+chezmoi decrypts the encrypted files with its built-in age, so the `age` command is not needed for the first apply. The Brewfile installs it later for `age-keygen`.
 
 `.zshrc` loads oh-my-zsh and the zsh-autosuggestions plugin, and neither is in the Brewfile. Install them now, before chezmoi writes `.zshrc`, because the oh-my-zsh installer replaces an existing `.zshrc` with its own:
 ```bash
@@ -100,7 +102,7 @@ Then open a new terminal so the new `.zshrc` is loaded.
   claude mcp add --scope user playwright -- npx @playwright/mcp@latest
   ```
   `/e2e-verify` and `/e2e-record` need playwright. Slack and Atlassian are connected from the claude.ai account, not here
-- **Codex CLI**: `brew install --cask codex`, then `codex login`. Used by `/pr-review` and the codex plugin
+- **Codex CLI**: installed by the Brewfile (`cask "codex"`). Run `codex login` once. Used by `/pr-review` and the codex plugin. Keep it up to date with `brew upgrade`: macOS blocks old builds as malware once OpenAI revokes the certificate they were signed with
 
 ### Setting up encryption from scratch (first machine only)
 
