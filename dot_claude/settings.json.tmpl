@@ -1,4 +1,11 @@
 {
+  "model": "fable",
+  "effortLevel": "xhigh",
+  "tui": "fullscreen",
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  },
   "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
@@ -6,29 +13,29 @@
       "Edit(**)",
       "Grep(**)",
       "LS(**)",
-      "Bash(git:*)",
+      "WebSearch",
+      "Bash(cat:*)",
+      "Bash(chezmoi:*)",
+      "Bash(cp:*)",
+      "Bash(cut:*)",
+      "Bash(echo:*)",
+      "Bash(find:*)",
       "Bash(gh:*)",
+      "Bash(git:*)",
+      "Bash(grep:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
       "Bash(npm:*)",
       "Bash(pnpm:*)",
-      "Bash(yarn:*)",
-      "Bash(ls:*)",
-      "Bash(mv:*)",
-      "Bash(cp:*)",
-      "Bash(mkdir:*)",
-      "Bash(touch:*)",
-      "Bash(grep:*)",
-      "Bash(rg:*)",
-      "Bash(find:*)",
-      "Bash(tar:*)",
-      "Bash(unzip:*)",
-      "Bash(echo:*)",
-      "Bash(cat:*)",
       "Bash(pwd:*)",
-      "Bash(cut:*)",
+      "Bash(rg:*)",
       "Bash(sort:*)",
+      "Bash(tar:*)",
+      "Bash(touch:*)",
       "Bash(tree:*)",
-      "Bash(chezmoi:*)",
-      "WebSearch"
+      "Bash(unzip:*)",
+      "Bash(yarn:*)"
     ],
     "deny": [
       "Bash(rm -r:*)",
@@ -72,7 +79,13 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "fable",
+  "autoMode": {
+    "soft_deny": [
+      "$defaults"
+    ]
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "skipAutoPermissionPrompt": true,
   "hooks": {
     "PreToolUse": [
       {
@@ -95,27 +108,32 @@
       }
     ]
   },
-  "statusLine": {
-    "type": "command",
-    "command": "bash ~/.claude/statusline-command.sh"
-  },
   "enabledPlugins": {
     "skill-creator@claude-plugins-official": true,
     "context7@claude-plugins-official": true,
     "feature-dev@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "swift-lsp@claude-plugins-official": true,
-    "codex@openai-codex": true,
+{{- /* pstack and ponytail are wanted on some machines only. A machine with no value set keeps them on. */ -}}
+{{- $extras := dig "claude_extra_plugins" true . }}
+{{- if $extras }}
     "pstack@cursor-plugins": true,
-    "ponytail@ponytail": true
+    "ponytail@ponytail": true,
+{{- end }}
+    "codex@openai-codex": true
   },
-  "extraKnownMarketplaces": {
-    "openai-codex": {
-      "source": {
-        "source": "github",
-        "repo": "openai/codex-plugin-cc"
+{{- if $extras }}
+  "pluginConfigs": {
+    "ponytail@ponytail": {
+      "options": {
+        "ledger": true,
+        "sendNames": true
       }
-    },
+    }
+  },
+{{- end }}
+  "extraKnownMarketplaces": {
+{{- if $extras }}
     "cursor-plugins": {
       "source": {
         "source": "github",
@@ -127,23 +145,13 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
-    }
-  },
-  "effortLevel": "xhigh",
-  "pluginConfigs": {
-    "ponytail@ponytail": {
-      "options": {
-        "ledger": true,
-        "sendNames": true
+    },
+{{- end }}
+    "openai-codex": {
+      "source": {
+        "source": "github",
+        "repo": "openai/codex-plugin-cc"
       }
     }
-  },
-  "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
-  "skipAutoPermissionPrompt": true,
-  "autoMode": {
-    "soft_deny": [
-      "$defaults"
-    ]
   }
 }

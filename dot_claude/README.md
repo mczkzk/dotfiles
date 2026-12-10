@@ -9,12 +9,13 @@ dot_claude/
 ├── CLAUDE.md              # Global instructions (loaded every session)
 ├── README.md              # This file
 ├── .jira.env              # JIRA API credentials (age-encrypted in chezmoi, deployed as 0600)
-├── settings.json          # Permission and tool settings
+├── reader-profile.md      # My level per field, referenced from CLAUDE.md (age-encrypted in chezmoi)
+├── settings.json          # Permission and tool settings (source: settings.json.tmpl)
 ├── statusline-command.sh  # Status line renderer
 ├── skills/                # Custom skills (see table below)
 ├── agents/                # Subagent definitions (used by skills via Agent tool)
 ├── rules/                 # Path-scoped rules (loaded when matching files)
-└── scripts/               # Hook scripts
+└── scripts/               # Hook and helper scripts
 ```
 
 | File | Description |
@@ -22,6 +23,7 @@ dot_claude/
 | `rules/ts-guidelines.md` | TypeScript coding guidelines (`*.ts`, `*.tsx`) |
 | `scripts/deny-check.sh` | Pre-tool use hook for command validation |
 | `scripts/chezmoi-guard.sh` | Pre-tool use hook: blocks Write/Edit to chezmoi-managed paths, suggests source path |
+| `scripts/md-to-html.sh` | Turns a Markdown draft into an HTML page with a copy button per post (used by `/post-draft`) |
 
 ## Skills
 
@@ -31,7 +33,7 @@ dot_claude/
 | `/custom-feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
 | `/custom-simplify` | manual | Convention check + test → `/simplify` with context |
 | `/create-pr` | manual | One-shot. Opens a PR with auto-filled template. A repo can ship its own PR skill that supersedes this |
-| `/pr-review` | manual | Orchestrated PR review: 11 parallel agents + confidence scoring + JIRA/Slack/plan.md context |
+| `/pr-review` | manual | Orchestrated PR review: 12 parallel agents + a Codex reviewer + confidence scoring + JIRA/Slack/plan.md context |
 | `/pr-review-respond` | manual | Interactive. Refine reply text |
 | `/scrum-poker` | manual | One-shot. Returns estimate only |
 | `/jira-fetch` | manual | One-shot. Fetches JIRA ticket to `.claude/tasks/` |
@@ -41,7 +43,7 @@ dot_claude/
 | `/visual-explainer` | manual/auto | Interactive. Explain a mechanism, cause, or open question as one HTML report built from real screenshots, diagrams, video, and measured numbers (published as a private Artifact, optional PDF via headless Chrome). For study topics such as math, the page is built around interactive diagrams |
 | `/catchup` | manual/auto | One-shot. Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
 | `/spike-branch` | manual | Interactive. Spike implementation on throwaway branch, document findings, split into subtasks |
-| `/post-draft` | manual/auto | Turns a Markdown draft for Slack, JIRA or GitHub into an HTML page with a copy button per post, so pasted text keeps its formatting. Never posts |
+| `/post-draft` | manual/auto | Turns a Markdown draft for Slack, JIRA, GitHub or Confluence into an HTML page with a copy button per post, so pasted text keeps its formatting. Never posts |
 | `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything (written rules, actual practice counted in full, counter-examples). For root causes, test several hypotheses against each other. Never answer while a checkable item is left unchecked |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual | Interactive. Discuss repo name, create GitHub repo (local-first or GitHub-first) |
@@ -86,20 +88,20 @@ Defined in `agents/`, invoked by skills via the Agent tool.
 | `convention-checker` | sonnet | pr-review, custom-simplify | Project convention compliance |
 | `complexity-analyzer` | sonnet | scrum-poker | Code complexity metrics |
 | `web-researcher` | sonnet | — | Web search for docs and solutions |
-| `code-tracer` | sonnet | pr-review | Code path and dependency tracing |
+| `code-tracer` | opus | pr-review | Code path and dependency tracing |
 | `git-historian` | sonnet | pr-review | Git blame, log, and change pattern analysis |
 | `past-pr-reviewer` | sonnet | pr-review | Past PR comment re-applicability check |
 | `code-comment-checker` | sonnet | pr-review | Code comment compliance verification |
 | `claim-verifier` | sonnet | pr-review | Verify strong claims in comments match code behavior |
 | `performance-checker` | sonnet | pr-review | Detect performance regressions on hot paths |
 | `symmetry-checker` | sonnet | pr-review | Find asymmetric validation / control-flow gaps |
-| `output-validity-checker` | sonnet | pr-review | Adversarially test whether normal input can yield no valid result |
+| `output-validity-checker` | opus | pr-review | Adversarially test whether normal input can yield no valid result |
 
 ## Plugins / MCP
 
 ### Required by skills
 - Slack MCP — Used by `/pr-review` for discussion context (MCP registry)
-- Atlassian MCP — Used by `/pr-review`, `/custom-feature-dev`, `/dig` for JIRA context (MCP registry). `/jira-fetch` calls the JIRA REST API directly with `.jira.env` instead
+- Atlassian MCP — Used by `/pr-review` for JIRA context (MCP registry). `/jira-fetch` (and `/custom-feature-dev` through it) calls the JIRA REST API directly with `.jira.env` instead
 
 ### [Bundled skills](https://code.claude.com/docs/en/skills#bundled-skills) (included with Claude Code)
 - simplify — Code quality pass with 3 parallel agents (reuse, quality, efficiency). Called by `/custom-simplify`
@@ -109,15 +111,21 @@ Defined in `agents/`, invoked by skills via the Agent tool.
 ### Plugins (claude-plugins-official)
 - [feature-dev](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/feature-dev) — Guided feature development with codebase exploration and architecture design
 - [skill-creator](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator) — Create, modify, and eval custom skills
+- [context7](https://github.com/upstash/context7) — Library docs lookup (MCP server by Upstash, installed as a plugin)
+- rust-analyzer-lsp, swift-lsp — Language server integration for Rust and Swift
 - [claude-security](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-security) — Codebase or diff vulnerability scan with a 3-agent verification panel, plus optional verified patch files. Not in `enabledPlugins`, so enable `claude-security@claude-plugins-official` on a machine where `/claude-security` is missing
   - Writes its report to `CLAUDE-SECURITY-<timestamp>/` at the repo root (excluded in this repo via `.chezmoiignore`)
   - "Suggest patches" runs a verification round per finding and takes a while. To just see fix ideas, ask for them directly instead
 
 ### Plugins (third-party)
-- [codex-plugin-cc](https://github.com/openai/codex-plugin-cc) — Delegate investigation or fixes to Codex CLI as a rescue subagent (`/codex:rescue`, `/codex:setup`)
+- [codex-plugin-cc](https://github.com/openai/codex-plugin-cc) — Delegate investigation or fixes to Codex CLI as a rescue subagent (`/codex:rescue`, `/codex:setup`), or ask it for a cross-model review (`/codex:review`, `/codex:adversarial-review`)
+
+pstack and ponytail are per machine: `settings.json` is a chezmoi template, and they are left out where `claude_extra_plugins = false` is set under `[data]` in `~/.config/chezmoi/chezmoi.toml` (asked once by `chezmoi init`, on by default).
+
+- [pstack](https://github.com/cursor/plugins) — Rigorous engineering workflows by Lauren Tan (poteto). `/pstack:poteto-mode` picks a playbook for the task and runs the other skills as needed. `/pstack:setup-pstack` chooses the model per role
+- [ponytail](https://github.com/DietrichGebert/ponytail) — "Lazy senior dev" mode: smallest change that fully solves the task. Active in every session through a SessionStart hook (`/ponytail`, `/ponytail-review`, `/ponytail-audit`)
 
 ### MCP servers
-- [context7](https://github.com/upstash/context7) — Library docs lookup (MCP registry, by Upstash)
 - [playwright](https://github.com/microsoft/playwright-mcp) — Browser automation and testing (by Microsoft)
 - [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) — Chrome DevTools debugging (by Google Chrome team)
 

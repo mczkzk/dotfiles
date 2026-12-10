@@ -44,20 +44,36 @@ mkdir -p ~/dotfiles_backup
 [ -f ~/Brewfile ] && mv ~/Brewfile ~/dotfiles_backup/
 ```
 
-**2. Install chezmoi and apply dotfiles:**
+**2. Install the tools the dotfiles depend on:**
 
-Option A (Homebrew):
+Install [Homebrew](https://brew.sh/) first, then:
 ```bash
-brew install chezmoi
+brew install chezmoi age
+```
+`age` is needed before the first apply, because chezmoi calls it to decrypt the encrypted files.
+
+`.zshrc` loads oh-my-zsh and the zsh-autosuggestions plugin, and neither is in the Brewfile. Install them now, before chezmoi writes `.zshrc`, because the oh-my-zsh installer replaces an existing `.zshrc` with its own:
+```bash
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+git clone https://github.com/zsh-users/zsh-autosuggestions ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions
+```
+
+**3. Restore the age key for encrypted files (API keys, tokens, etc.):**
+
+The key is backed up in a personal password manager such as 1Password or Bitwarden (not a work account, so it survives leaving a job). Restore it to `~/.config/chezmoi/key.txt` before applying. Without it, the apply in the next step stops at the first encrypted file:
+```bash
+mkdir -p ~/.config/chezmoi
+# paste the key into ~/.config/chezmoi/key.txt, then:
+chmod 600 ~/.config/chezmoi/key.txt
+```
+Never commit `key.txt` or paste the `AGE-SECRET-KEY-...` line anywhere. Losing it makes every encrypted file (e.g. `.jira.env`, `.config/zsh/work.zsh`) unreadable.
+
+**4. Apply dotfiles:**
+```bash
 chezmoi init --apply mczkzk
 ```
 
-Option B (Direct install):
-```bash
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply mczkzk
-```
-
-During init, you will be prompted for `git user.name` and `git user.email`.
+During init, you will be prompted for `git user.name`, `git user.email`, and whether to enable the pstack and ponytail Claude Code plugins on this machine (default: yes).
 Use your GitHub noreply address for personal use (find it at [GitHub Email Settings](https://github.com/settings/emails)).
 
 Example:
@@ -66,16 +82,28 @@ git user.name? mczkzk
 git user.email? 22053988+mczkzk@users.noreply.github.com
 ```
 
-**3. Set up age key for encrypted files (API keys, tokens, etc.):**
-
-The key is backed up in a personal password manager such as 1Password or Bitwarden (not a work account, so it survives leaving a job). Restore it to `~/.config/chezmoi/key.txt`, then re-apply:
+**5. Install packages:**
 ```bash
-chmod 600 ~/.config/chezmoi/key.txt
-chezmoi apply
+brew bundle --file ~/Brewfile
 ```
-Never commit `key.txt` or paste the `AGE-SECRET-KEY-...` line anywhere. Losing it makes every encrypted file (e.g. `.jira.env`, `.config/zsh/work.zsh`) unreadable.
+Then open a new terminal so the new `.zshrc` is loaded.
 
-To set up encryption from scratch (first machine only):
+**6. Set up what chezmoi does not manage:**
+
+- **GitHub access**: `gh auth login`, and an SSH key if you clone over SSH
+- **Node**: install a version with `nodenv install <version>` and `nodenv global <version>`. The MCP servers below start through `npx`
+- **Claude Code**: install it (`curl -fsSL https://claude.ai/install.sh | bash`), then run `claude` and log in. The Brewfile only installs the VS Code extension
+- **Claude Code plugins**: `settings.json` lists the enabled plugins. Open `/plugin` and install any that are missing
+- **MCP servers**: these live in `~/.claude.json`, which is not managed. Register them per machine:
+  ```bash
+  claude mcp add --scope user chrome-devtools -- npx chrome-devtools-mcp@latest
+  claude mcp add --scope user playwright -- npx @playwright/mcp@latest
+  ```
+  `/e2e-verify` and `/e2e-record` need playwright. Slack and Atlassian are connected from the claude.ai account, not here
+- **Codex CLI**: `brew install --cask codex`, then `codex login`. Used by `/pr-review` and the codex plugin
+
+### Setting up encryption from scratch (first machine only)
+
 ```bash
 age-keygen -o ~/.config/chezmoi/key.txt
 ```
@@ -83,10 +111,4 @@ Then add the `recipient` (public key) to `.chezmoi.toml.tmpl` and encrypt files.
 ```bash
 chmod 600 ~/.claude/.jira.env
 chezmoi add --encrypt ~/.claude/.jira.env
-```
-
-**4. Install packages:**
-```bash
-brew bundle
-source ~/.zshrc
 ```

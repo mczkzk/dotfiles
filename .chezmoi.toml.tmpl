@@ -3,6 +3,7 @@ encryption = "age"
 [data]
     name = {{ promptStringOnce . "name" "git user.name" | quote }}
     email = {{ promptStringOnce . "email" "git user.email" | quote }}
+    claude_extra_plugins = {{ promptBoolOnce . "claude_extra_plugins" "Enable the pstack and ponytail Claude Code plugins on this machine" true }}
 
 [age]
     identity = "~/.config/chezmoi/key.txt"
