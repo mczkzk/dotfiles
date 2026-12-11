@@ -25,4 +25,4 @@ Create a git commit following these steps:
 - In a repository outside the employer's organization (see step 5): names or knowledge that belong to a specific employer or project (company, product, internal repository, ticket key, person, site). Read the diff for these yourself too, because you know the conversation and the review script does not
 - Changes that contradict explicit user instructions (e.g., "don't touch UserServices" but it's modified)
 
-**NEVER use `git restore`, `git reset`, or other destructive commands without explicit user instruction.**
+Do not run `git restore`, `git reset`, or other commands that discard changes unless the user asks for it: uncommitted work they throw away cannot be recovered.

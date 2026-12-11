@@ -12,7 +12,7 @@
 - This is for explanations to me only. Text for other readers (PR bodies, tickets, reports for others) does not use it
 
 ## Git
-- When a file or directory is not found by Glob, Grep, or `git add` (despite existing on disk), ALWAYS check ignore rules in this order:
+- When a file or directory is not found by Glob, Grep, or `git add` (despite existing on disk), it is almost always hidden by an ignore rule. Check them in this order:
   1. `.gitignore`
   2. `.git/info/exclude` (per-repo, not committed)
   3. `git config --global core.excludesFile` (global gitignore)
@@ -21,7 +21,7 @@
 
 ## chezmoi
 - Before editing any file under `~/`, run `chezmoi managed | grep <filename>` to check
-- If managed: NEVER edit `~/` directly. Edit the chezmoi source instead
+- If managed: edit the chezmoi source, not the file under `~/`. The next `chezmoi apply` overwrites edits made under `~/`
 
 ## Tool Config
 - When writing hooks, settings.json/config.toml, MCP config, plugins, skills, or agents: if there is any uncertainty about syntax, field names, or current behavior, search the latest official docs first instead of relying on memory

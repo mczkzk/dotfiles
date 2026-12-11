@@ -50,9 +50,9 @@ Do NOT estimate based on code analysis alone without understanding what the task
 - **Documentation requirements** - API docs, comments
 - **Risk factors** - Potential blockers and unknowns
 
-## Estimation Adjustment Rules (MUST Apply)
+## Estimation Adjustment Rules
 
-Apply the following adjustments to the base estimate. Cumulative when multiple factors apply.
+Apply the following adjustments to the base estimate. Cumulative when multiple factors apply. The base estimate only measures the code, so without these it misses the work around it (reviews, coordination, unknowns) and comes out low.
 
 ### Adjustment Factors (+1 level each)
 - **Modifying existing code** - Requires impact analysis and regression testing

@@ -78,7 +78,7 @@ Every reviewer starts from zero. Without the same background they flag decisions
 - What the change does, in three to five sentences
 - Decisions already made (from `jira.md`, `plan.md`, `review-response.md` and the PR's own comments): each one is a line reviewers must not flag as a defect. Include open questions that are already waiting for someone's answer, and follow-ups the author has already announced
 - The rules and skills loaded in 2b, by path
-- The CRITICAL instructions below, verbatim
+- The working-tree rules below, verbatim
 - What to return: findings most severe first, each with file:line, a concrete scenario (inputs or user steps), why it is reachable and a one-line fix. An explicit "nothing found" when that is the result. What was checked and found fine, because a confirmed "this is consistent" is a result too
 
 Each agent prompt is then the brief's path plus that agent's responsibility from the tables below, with the concrete files or symbols of this PR it should start from.
@@ -97,8 +97,8 @@ Agent completion arrives on its own as a task notification, so never poll for it
 
 External Context (listed at the end of this phase) may be fetched in parallel with the agents.
 
-**CRITICAL instructions for ALL agents** (put these verbatim in the brief):
-- Do NOT create any files inside the repository (no `review.md`, no reports, no scratch spec files). Return findings as text output only. File writing is handled exclusively in Phase 6
+**Working-tree rules for every agent** (put these verbatim in the brief). Several reviewers work in the same checkout at once, so a file one of them leaves behind shows up in the others' `git status` and gets reviewed as if it were part of the PR:
+- Do not create any files inside the repository (no `review.md`, no reports, no scratch spec files). Return findings as text output only. File writing is handled exclusively in Phase 6
 - If a reproduction test really is unavoidable, put it **only** under the scratchpad directory given in the prompt. Creating files anywhere in the repository working tree is forbidden, even if they are deleted afterwards
 - Before returning, run `git status --short`, confirm the working tree is clean, and report that result
 

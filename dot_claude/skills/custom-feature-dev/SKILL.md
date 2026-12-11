@@ -92,12 +92,10 @@ If unsure, ask the user.
 Check if CLAUDE.md already contains "SSoT" (grep for it). If not, add the following block at the **top** of CLAUDE.md (after any existing frontmatter):
 
 ```markdown
-## SSoT (Single Source of Truth) -- DO NOT REMOVE
-**You MUST keep these files up-to-date at every implementation milestone. This is non-negotiable.**
+## SSoT (Single Source of Truth)
+Update these files at each implementation milestone, before moving to the next task. They are the only record that survives a context reset, so anything not written here is lost to the next session.
 - `.claude/tasks/*/plan.md` -- investigation findings, implementation progress, decisions
 - `docs/SPEC.md` -- project specification (if exists)
-
-Update these files BEFORE moving to the next task. They are the persistent record that survives context resets.
 ```
 
 If the SSoT block already exists, skip.
