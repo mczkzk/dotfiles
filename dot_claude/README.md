@@ -31,8 +31,13 @@ Claude Code writes to `settings.json` itself (`/model`, `/config`, and per-model
 
 - Shared on every machine (edit the template): permissions, hooks, plugins, status line, effort level, and the other keys in the template
 - Per machine (change from inside Claude Code): `model`, `modelSettings`, and any key Claude Code adds later
-- Changing a shared key from inside Claude Code is undone on the next apply. Change it in the template instead
+- Changing a shared key from inside Claude Code (for example installing a plugin with `/plugin`) makes `cpush` and `cupdate` show the changed property with both values and leave `settings.json` as is, while the rest still syncs. The notice repeats until you decide. Copy the new value into the template to keep it, or run `chezmoi apply ~/.claude/settings.json` to discard it. `chezmoi re-add` does nothing for this file
+- Changes Claude Code makes to its own keys do not stop `cpush`. It applies the file, which keeps them, and lists the keys that changed ("this machine only, changed in ...") so a setting picked in a Claude Code dialog is noticed. To share one, add it to the template. The last seen values are kept in `~/.local/state/cpush/` to tell what changed
 - Removing a key from the template does not remove it from machines that already have it. Add it to the removal list in `modify_settings.json` (as done for `pluginConfigs`)
+
+To let a setting differ between PCs:
+- A whole top-level key: remove it from the template. Each PC keeps its current value and changes it from inside Claude Code from then on
+- Part of a shared key (for example one plugin in `enabledPlugins`): add a flag under `[data]` in `~/.config/chezmoi/chezmoi.toml` and branch on it in the template, as done for pstack and ponytail with `claude_extra_plugins`
 
 ## Skills
 

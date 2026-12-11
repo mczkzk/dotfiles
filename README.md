@@ -17,8 +17,17 @@ Both the home file and the chezmoi source changed, so `cpush` stops without comm
 - `chezmoi re-add ~/<file>` (keep the home version)
 - `chezmoi apply ~/<file>` (keep the chezmoi source version)
 
+**When `cpush` or `cupdate` shows `SHARED KEYS CHANGED in .claude/settings.json`:**
+A setting that every PC shares was changed from inside Claude Code on this PC. `settings.json` is left as is, and everything else is still committed and pushed (or applied). The notice repeats on every run until you decide. The output shows which property changed and both values:
+- Copy the new value into `.chezmoitemplates/claude-settings.json` (share it with every PC)
+- `chezmoi apply ~/.claude/settings.json` (discard it)
+
+See [dot_claude/README.md](dot_claude/README.md#settingsjson-ownership) for which settings are shared.
+
 **Sync changes from other PCs:**
-- `cupdate`
+- `cupdate` (pulls, checks `settings.json` as above, then applies)
+
+Use `cpush` and `cupdate` rather than `capply` / `chezmoi apply` alone: a plain apply resets a shared setting changed in Claude Code without asking.
 
 > Aliases and functions are defined in [.config/zsh/](dot_config/zsh)
 
