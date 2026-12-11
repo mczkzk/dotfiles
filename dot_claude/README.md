@@ -10,7 +10,7 @@ dot_claude/
 ├── README.md              # This file
 ├── .jira.env              # JIRA API credentials (age-encrypted in chezmoi, deployed as 0600)
 ├── reader-profile.md      # My level per field, referenced from CLAUDE.md (age-encrypted in chezmoi)
-├── settings.json          # Permission and tool settings (source: settings.json.tmpl)
+├── settings.json          # Permission and tool settings (see "settings.json ownership" below)
 ├── statusline-command.sh  # Status line renderer
 ├── skills/                # Custom skills (see table below)
 ├── agents/                # Subagent definitions (used by skills via Agent tool)
@@ -25,6 +25,15 @@ dot_claude/
 | `scripts/chezmoi-guard.sh` | Pre-tool use hook: blocks Write/Edit to chezmoi-managed paths, suggests source path |
 | `scripts/md-to-html.sh` | Turns a Markdown draft into an HTML page with a copy button per post (used by `/post-draft`) |
 
+### settings.json ownership
+
+Claude Code writes to `settings.json` itself (`/model`, `/config`, and per-model values it adds on its own), so chezmoi does not own the whole file. `modify_settings.json` reads the current file, overwrites only the keys listed in `.chezmoitemplates/claude-settings.json` at the repository root, and keeps every other key.
+
+- Shared on every machine (edit the template): permissions, hooks, plugins, status line, effort level, and the other keys in the template
+- Per machine (change from inside Claude Code): `model`, `modelSettings`, and any key Claude Code adds later
+- Changing a shared key from inside Claude Code is undone on the next apply. Change it in the template instead
+- Removing a key from the template does not remove it from machines that already have it. Add it to the removal list in `modify_settings.json` (as done for `pluginConfigs`)
+
 ## Skills
 
 | Skill | Invoke | Usage |
@@ -33,7 +42,7 @@ dot_claude/
 | `/custom-feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
 | `/custom-simplify` | manual | Convention check + test → `/simplify` with context |
 | `/create-pr` | manual | One-shot. Opens a PR with auto-filled template. A repo can ship its own PR skill that supersedes this |
-| `/pr-review` | manual | Orchestrated PR review: 12 parallel agents + a Codex reviewer + confidence scoring + JIRA/Slack/plan.md context |
+| `/pr-review` | manual | PR review: reads the diff itself, launches only the specialist agents (out of 12) the change gives something to check, plus a Codex reviewer + confidence scoring + JIRA/Slack/plan.md context |
 | `/pr-review-respond` | manual | Interactive. Refine reply text |
 | `/scrum-poker` | manual | One-shot. Returns estimate only |
 | `/jira-fetch` | manual | One-shot. Fetches JIRA ticket to `.claude/tasks/` |
@@ -120,7 +129,7 @@ Defined in `agents/`, invoked by skills via the Agent tool.
 ### Plugins (third-party)
 - [codex-plugin-cc](https://github.com/openai/codex-plugin-cc) — Delegate investigation or fixes to Codex CLI as a rescue subagent (`/codex:rescue`, `/codex:setup`), or ask it for a cross-model review (`/codex:review`, `/codex:adversarial-review`)
 
-pstack and ponytail are per machine: `settings.json` is a chezmoi template, and they are left out where `claude_extra_plugins = false` is set under `[data]` in `~/.config/chezmoi/chezmoi.toml` (asked once by `chezmoi init`, on by default).
+pstack and ponytail are per machine: they are left out of `settings.json` where `claude_extra_plugins = false` is set under `[data]` in `~/.config/chezmoi/chezmoi.toml` (asked once by `chezmoi init`, on by default).
 
 - [pstack](https://github.com/cursor/plugins) — Rigorous engineering workflows by Lauren Tan (poteto). `/pstack:poteto-mode` picks a playbook for the task and runs the other skills as needed. `/pstack:setup-pstack` chooses the model per role
 - [ponytail](https://github.com/DietrichGebert/ponytail) — "Lazy senior dev" mode: smallest change that fully solves the task. Active in every session through a SessionStart hook (`/ponytail`, `/ponytail-review`, `/ponytail-audit`)

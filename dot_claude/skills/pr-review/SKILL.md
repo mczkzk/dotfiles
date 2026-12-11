@@ -22,7 +22,7 @@ allowed-tools:
 
 Review GitHub PR and identify issues.
 
-**Your role is orchestrator.** You do NOT review code yourself. You collect information, dispatch agents, and integrate results. Do NOT write review.md until ALL steps below are complete.
+You review the diff yourself and bring in specialist reviewers where the change gives them something to find. Do not write review.md until the steps below are complete.
 
 ## Process
 
@@ -85,7 +85,9 @@ Each agent prompt is then the brief's path plus that agent's responsibility from
 
 ### Phase 3: Review + External Context (depends on Phase 2)
 
-Launch the 12 agents below. They are independent, so fan them out in parallel rather than one at a time.
+Read the diff yourself first, then choose reviewers. A specialist is worth launching when the diff gives its check something to work on, as described in each table's "Launch when" column. Launching one that has nothing to look at costs a full agent run and tends to repeat what you already read. A one-file change may need none or one; a change that crosses layers, touches shared code or computes results may need most of them. Launch the chosen ones in parallel, not one at a time.
+
+Record every reviewer you did not launch, with one line on why (for example "no comments added or changed"). That list goes into the report, so a reader can tell a skipped check from a clean one.
 
 **Never pass `name` to the Agent tool.** A named agent becomes a persistent background session: it goes `idle: available` instead of terminating, keeps its transcript alive for the rest of the session, and routes its report through a mailbox file under `~/.claude/teams/session-*/inboxes/`. An unnamed agent returns its report as an ordinary tool result, exits, and creates no mailbox at all.
 
@@ -104,50 +106,50 @@ Each agent returns a list of issues with the reason each was flagged.
 
 **Group 1 — Security**
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **B** | `security-reviewer` | OWASP vulnerabilities, auth/authz, data exposure |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **B** | `security-reviewer` | the diff touches authentication, authorization, input from users or other systems, queries, file paths, secrets, or what data a response returns | OWASP vulnerabilities, auth/authz, data exposure |
 
 **Group 2 — Rule & convention compliance** (matches diff against codified standards)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **C** | `convention-checker` | Audit changes for compliance with CLAUDE.md and loaded rules/skills from 2b. Note: CLAUDE.md is guidance for Claude writing code, so not all instructions apply during review |
-| **D** | `code-comment-checker` | Read code comments (TODO, NOTE, FIXME, invariants, contracts) in modified files, verify the PR complies |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **C** | `convention-checker` | the project has rules or skills that match the changed files (from 2b), or CLAUDE.md states conventions for this kind of code | Audit changes for compliance with CLAUDE.md and loaded rules/skills from 2b. Note: CLAUDE.md is guidance for Claude writing code, so not all instructions apply during review |
+| **D** | `code-comment-checker` | modified files contain TODO, NOTE, FIXME, invariant or contract comments near the changed lines | Read code comments (TODO, NOTE, FIXME, invariants, contracts) in modified files, verify the PR complies |
 
 **Group 3 — Completeness & consistency** (stress-tests the diff for self-consistency)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **E** | `symmetry-checker` | Find asymmetric validation / control-flow: a guard on "A set" asserts about B, but no reverse guard on "B set" about A (or an "A ⇔ B" combined guard) exists. Flags newly introduced invariant-violation shapes the diff accepts. Also asymmetric **application**: when the diff adds a correction, factor or weight to one computation of a quantity, find every other place that computes or consumes the same quantity and check it got the same treatment, so two parts of the product do not disagree about one number |
-| **F** | `claim-verifier` | Verify strong claims in new/modified comments (idempotent, atomic, thread-safe, ensures X, prevents Y) against the actual code. Flags comments that lie |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **E** | `symmetry-checker` | the diff adds or changes a guard, validation, or a correction to a computed quantity | Find asymmetric validation / control-flow: a guard on "A set" asserts about B, but no reverse guard on "B set" about A (or an "A ⇔ B" combined guard) exists. Flags newly introduced invariant-violation shapes the diff accepts. Also asymmetric **application**: when the diff adds a correction, factor or weight to one computation of a quantity, find every other place that computes or consumes the same quantity and check it got the same treatment, so two parts of the product do not disagree about one number |
+| **F** | `claim-verifier` | new or modified comments make strong claims (idempotent, atomic, thread-safe, ensures, prevents) | Verify strong claims in new/modified comments (idempotent, atomic, thread-safe, ensures X, prevents Y) against the actual code. Flags comments that lie |
 
 **Group 4 — Impact & dependency analysis** (reads beyond the diff to trace ripple effects)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **G** | `code-tracer` | Trace the impact radius of changed functions/modules: enumerate callers and callees, follow data flow through transformations, detect circular or broken dependency chains. Focus on non-obvious indirect effects the diff alone does not reveal. Three traces are mandatory when the diff gives them something to follow. **(1) Across an await:** for every `await` the diff adds before a write (save, delete, reset), check what the write targets. If the target is read from shared state when the write runs (current record, selected id, store, global) rather than captured before the wait, and nothing blocks the user meanwhile, the write can land on a different record. Also check that one user action does not now run the same destructive step twice, and that code after a call which swallows its own errors does not continue as if it succeeded. **(2) Across layers:** when one layer starts reading a field, follow it to where the value is produced (query column list, serializer, API response) and confirm it is really emitted. **(3) Through the tests:** a test that hands the new field in by stub, mock or fixture proves nothing about whether the real producer emits it. Say so when that is the only evidence. **When checking that an earlier finding was fixed**, do not stop at the scenario the finding described. List everything else that can change during the same wait or reach the same code (the same record chosen again, a second action of the same kind, a different field of the same form, a retry) and check each one against the fix. A guard that compares one thing only covers the scenario its author had in mind |
-| **H** | `performance-checker` | Detect cost profile changes in shared code (selectors, utilities, middleware) and trace callers on hot paths (render, stateChanged, animation loops). Verify memoization integrity |
-| **I** | `reuse-finder` | New definitions that duplicate existing code in the codebase |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **G** | `code-tracer` | a changed function or module has callers outside the diff, or the diff adds an `await` before a write, or one layer starts reading a field another layer produces | Trace the impact radius of changed functions/modules: enumerate callers and callees, follow data flow through transformations, detect circular or broken dependency chains. Focus on non-obvious indirect effects the diff alone does not reveal. Three traces are mandatory when the diff gives them something to follow. **(1) Across an await:** for every `await` the diff adds before a write (save, delete, reset), check what the write targets. If the target is read from shared state when the write runs (current record, selected id, store, global) rather than captured before the wait, and nothing blocks the user meanwhile, the write can land on a different record. Also check that one user action does not now run the same destructive step twice, and that code after a call which swallows its own errors does not continue as if it succeeded. **(2) Across layers:** when one layer starts reading a field, follow it to where the value is produced (query column list, serializer, API response) and confirm it is really emitted. **(3) Through the tests:** a test that hands the new field in by stub, mock or fixture proves nothing about whether the real producer emits it. Say so when that is the only evidence. **When checking that an earlier finding was fixed**, do not stop at the scenario the finding described. List everything else that can change during the same wait or reach the same code (the same record chosen again, a second action of the same kind, a different field of the same form, a retry) and check each one against the fix. A guard that compares one thing only covers the scenario its author had in mind |
+| **H** | `performance-checker` | the diff changes shared code (selectors, utilities, middleware) or code that runs on render, on every state change, or in a loop | Detect cost profile changes in shared code (selectors, utilities, middleware) and trace callers on hot paths (render, stateChanged, animation loops). Verify memoization integrity |
+| **I** | `reuse-finder` | the diff adds new functions, types, constants or components | New definitions that duplicate existing code in the codebase |
 
 **Group 5 — Historical context** (leverages git history and prior PRs)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **J** | `git-historian` | Read git blame and history of modified code to identify bugs in light of historical context (e.g., reverted patterns being reintroduced) |
-| **K** | `past-pr-reviewer` | Read previous PRs that touched these files, check for review comments that may also apply |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **J** | `git-historian` | the diff edits existing logic (not only new files), especially code that was changed or reverted before | Read git blame and history of modified code to identify bugs in light of historical context (e.g., reverted patterns being reintroduced) |
+| **K** | `past-pr-reviewer` | the changed files have earlier PRs with review comments | Read previous PRs that touched these files, check for review comments that may also apply |
 
 **Group 6 — Dependencies** (reads what a version change brings in)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **M** | general-purpose | Skips itself if no dependency manifest or lockfile changed. For each dependency whose version changes, read its changelog or history for **every version between the old and the new one**, not only the newest. Report changes that reach code paths this repository uses (changed defaults, behavior, output, file layout, build or bundler requirements), and check that every build that consumes the package still works (app bundle, test bundle, component catalog, server). A pin to a branch, a single revision or a pre-release build is a finding until it is replaced by a release |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **M** | general-purpose | a dependency manifest or lockfile changed | For each dependency whose version changes, read its changelog or history for **every version between the old and the new one**, not only the newest. Report changes that reach code paths this repository uses (changed defaults, behavior, output, file layout, build or bundler requirements), and check that every build that consumes the package still works (app bundle, test bundle, component catalog, server). A pin to a branch, a single revision or a pre-release build is a finding until it is replaced by a release |
 
 **Group 7 — Behavioral / adversarial** (attacks the feature's output validity, not just the diff's correctness)
 
-| Agent | Type | Responsibility |
-|-------|------|----------------|
-| **L** | `output-validity-checker` | Attack the feature's output validity: treat the ticket's worked examples as the happy path, construct normal-but-unbalanced / partitioned inputs they do NOT cover, and **reproduce empirically** whether the change can return **no valid output** (infeasible / empty / error). Skips itself if the diff touches no solver / optimizer / validator / allocator / calculation and no input-partitioning rule. See the agent definition for method |
+| Agent | Type | Launch when | Responsibility |
+|-------|------|-------------|----------------|
+| **L** | `output-validity-checker` | the diff touches a solver, optimizer, validator, allocator, calculation, or a rule that splits input into groups | Attack the feature's output validity: treat the ticket's worked examples as the happy path, construct normal-but-unbalanced / partitioned inputs they do NOT cover, and **reproduce empirically** whether the change can return **no valid output** (infeasible / empty / error). See the agent definition for method |
 
 **Codex reviewer (skip only if the `codex` command is not installed).** Agents B to M all run on Claude, and one model family tends to miss the same kinds of bug together. Run one Codex review in parallel with them:
 
@@ -170,14 +172,14 @@ Also in parallel with the agents above (optional, skip if MCP unavailable):
   - **Slack**: Search for the PR URL or ticket key in relevant channels. Check for urgency signals
   - **Jira (related tickets)**: If the main ticket has issue links or belongs to an Epic, fetch linked issues
 
-**All 12 agents must report before Phase 4.** The Codex reviewer above is not one of them, but wait for it too (it takes about as long as the slowest agent): if it failed or is not installed, say so in the report and continue. External Context may still be in progress; it is used in Phase 5.
+**Every reviewer you launched must report before Phase 4.** The Codex reviewer above is not one of them, but wait for it too (it takes about as long as the slowest agent): if it failed or is not installed, say so in the report and continue. External Context may still be in progress; it is used in Phase 5.
 
 **If an agent becomes unresponsive** and cannot be revived:
 - Write its scope into an **Uncovered areas (未カバー領域)** section of Findings, naming the agent and what it was supposed to check
 - Never invent results, and never write up a verification you did not actually run as if it had run
 - If file writing itself has stopped working, skip `review.md` (Phase 6a) and output the full review text in the conversation instead
 
-### Phase 4: Confidence Scoring (depends on Phase 3 agents ALL complete)
+### Phase 4: Confidence Scoring (depends on every launched Phase 3 agent completing)
 
 Score the Phase 3 findings **yourself, inline. Do not spawn scorer agents.** Independence does not require them: you raised none of these findings, so you are already a different reader than the agent that produced each one, and scoring inline forces you to re-read the diff yourself.
 
@@ -205,7 +207,7 @@ Do not downgrade an output-validity finding (feature can return no valid result)
   - Prepend `[URGENT]` if urgency signals found (direct mentions requesting review, deadline pressure, CVE/security fixes)
 - **Important**: Only flag findings in files tracked by git (`git ls-files`). Do NOT flag content in `.gitignore`d or auto-generated files
 - Create Verification Plan: prerequisites, setup, test scenarios, expected results
-  - Include one **negative scenario** for the core output (from agent L), and mark it **MUST-EXECUTE before merge** (via `/e2e-verify` or a unit repro)
+  - If agent L ran, include one **negative scenario** for the core output from its findings, and mark it **MUST-EXECUTE before merge** (via `/e2e-verify` or a unit repro)
 
 ### Phase 6: Output (depends on Phase 5)
 
@@ -237,7 +239,7 @@ Do not downgrade an output-validity finding (feature can return no valid result)
 
 ## Output
 
-1. **Summary**: Changed files and scope
+1. **Summary**: Changed files and scope. List the reviewers that ran, and the ones not launched with the one-line reason recorded in Phase 3
 
 2. **Verification Steps** (if any): Prerequisites, setup, test scenarios, expected results, edge cases
 

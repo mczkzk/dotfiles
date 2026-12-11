@@ -1,0 +1,22 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  chezmoi owns only the keys in .chezmoitemplates/claude-settings.json.
+  Every other key (model, modelSettings, anything Claude Code adds later) is
+  written by Claude Code on each machine and is kept as is, so changes made from
+  inside Claude Code no longer conflict with this repository.
+*/ -}}
+{{- $current := dict -}}
+{{- if .chezmoi.stdin -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $managed := fromJson (includeTemplate "claude-settings.json" .) -}}
+{{- range $key, $value := $managed -}}
+{{-   $_ := set $current $key $value -}}
+{{- end -}}
+{{- /* Keys the template only writes on some machines: remove them where it does not. */ -}}
+{{- range $key := list "pluginConfigs" -}}
+{{-   if not (hasKey $managed $key) -}}
+{{-     $_ := unset $current $key -}}
+{{-   end -}}
+{{- end -}}
+{{- toPrettyJson $current }}
