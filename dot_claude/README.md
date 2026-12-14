@@ -47,7 +47,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 - Skills: type the bare name (`/dig`). Inside a skill, refer to another skill as `/mczkzk:<name>`, because Claude only sees the namespaced name
 - Agents: always `mczkzk:<name>` (the bare name is not found)
 - Plugin agents ignore the `hooks`, `mcpServers` and `permissionMode` frontmatter fields
-- chezmoi does not delete files whose source was removed: after moving or deleting a skill or agent, add its old path to `.chezmoiremove` at the repository root so every machine deletes it on apply
+- chezmoi does not delete files whose source was removed: after moving or deleting a skill or agent, list its old path in `.chezmoiremove` at the repository root, run `cupdate` on every machine, then delete `.chezmoiremove` (left in place, it would also delete anything later created at those paths)
 
 ## Skills
 
