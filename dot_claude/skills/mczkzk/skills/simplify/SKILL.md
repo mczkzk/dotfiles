@@ -1,5 +1,5 @@
 ---
-name: custom-simplify
+name: simplify
 description: "Run convention check and tests, then launch /simplify with context. Use instead of /simplify directly for safer, convention-aware code cleanup."
 argument-hint: "[target: what to simplify like 'src/auth/' or 'files changed since main'] (empty = auto-detect)"
 allowed-tools:
@@ -40,7 +40,7 @@ Launch **2 agents in parallel**:
 
 ### 2. Launch /simplify
 
-Invoke `/simplify` with the resolved target and mczkzk:convention-checker findings:
+Invoke the bundled `/simplify` skill (Skill tool name `simplify`, not this skill, which is `mczkzk:simplify`) with the resolved target and mczkzk:convention-checker findings:
 
 ```
 Simplify the following files: [resolved target files]

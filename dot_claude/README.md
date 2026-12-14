@@ -54,10 +54,10 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | Skill | Invoke | Usage |
 |-------|--------|-------|
 | `/commit` | manual | One-shot. Commits and done |
-| `/custom-feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
-| `/custom-simplify` | manual | Convention check + test → `/simplify` with context |
+| `/mczkzk:feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
+| `/mczkzk:simplify` | manual | Convention check + test → `/simplify` with context |
 | `/create-pr` | manual | One-shot. Opens a PR with auto-filled template. A repo can ship its own PR skill that supersedes this |
-| `/pr-review` | manual | PR review: reads the diff itself, launches only the specialist agents (out of 12) the change gives something to check, plus a Codex reviewer + confidence scoring + JIRA/Slack/plan.md context |
+| `/mczkzk:code-review` | manual | Review of a PR, a branch, uncommitted changes (`--local`) or existing code under a path: reads the change itself, launches only the specialist agents (out of 12) the change gives something to check, plus a Codex reviewer + confidence scoring + JIRA/Slack/plan.md context |
 | `/pr-review-respond` | manual | Interactive. Refine reply text |
 | `/scrum-poker` | manual | One-shot. Returns estimate only |
 | `/jira-fetch` | manual | One-shot. Fetches JIRA ticket to `.claude/tasks/` |
@@ -80,16 +80,16 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 0. **Spike** (if needed) — `/spike-branch` when the task is too complex to split upfront
 1. **Implement** —
    - Small: Direct instructions or `/feature-dev:feature-dev`
-   - Medium: `/custom-feature-dev [ticket or feature]`
+   - Medium: `/mczkzk:feature-dev [ticket or feature]`
    - Large: `/batch [instruction]` (repetitive; e.g. migrate all files from X to Y)
    - Stuck: `/codex:rescue [what to investigate or fix]` (delegate investigation/fix to Codex)
 2. **Simplify** —
    - Small: `/simplify`
-   - Medium/Large: `/custom-simplify [target]` (convention check + test + simplify)
+   - Medium/Large: `/mczkzk:simplify [target]` (convention check + test + simplify)
 3. **E2E** — `/e2e-verify` to verify UI changes with Playwright (optional). Add `video` for a reproduction video, or `/e2e-record` to record a flow on its own
 4. **PR** — `/create-pr` to open a PR with auto-filled template
 5. **Review** — fix if needed
-   - Default: `/pr-review` (with agents + JIRA/Slack/plan.md)
+   - Default: `/mczkzk:code-review` (with agents + JIRA/Slack/plan.md)
    - Worried: `/codex:review` or `/codex:adversarial-review` (cross-model; latter challenges design choices)
    - Security: `/security-review` (branch diff, light) or `/claude-security` (whole repo or diff, multi-agent verified, can suggest patches; slow and token-heavy)
 6. **Respond** — `/pr-review-respond` when reviewer leaves comments (especially useful for English replies); fix if needed
@@ -106,29 +106,29 @@ Defined in `skills/mczkzk/agents/`, invoked by skills via the Agent tool as `mcz
 
 | Agent | Model | Used by | Role |
 |-------|-------|---------|------|
-| `mczkzk:test-runner` | haiku | custom-simplify | Run tests in isolated context |
-| `mczkzk:reuse-finder` | sonnet | pr-review | Find existing code to reuse |
-| `mczkzk:security-reviewer` | sonnet | pr-review | OWASP-focused security review |
-| `mczkzk:convention-checker` | sonnet | pr-review, custom-simplify | Project convention compliance |
+| `mczkzk:test-runner` | haiku | simplify | Run tests in isolated context |
+| `mczkzk:reuse-finder` | sonnet | code-review | Find existing code to reuse |
+| `mczkzk:security-reviewer` | sonnet | code-review | OWASP-focused security review |
+| `mczkzk:convention-checker` | sonnet | code-review, simplify | Project convention compliance |
 | `mczkzk:complexity-analyzer` | sonnet | scrum-poker | Code complexity metrics |
 | `mczkzk:web-researcher` | sonnet | — | Web search for docs and solutions |
-| `mczkzk:code-tracer` | opus | pr-review | Code path and dependency tracing |
-| `mczkzk:git-historian` | sonnet | pr-review | Git blame, log, and change pattern analysis |
-| `mczkzk:past-pr-reviewer` | sonnet | pr-review | Past PR comment re-applicability check |
-| `mczkzk:code-comment-checker` | sonnet | pr-review | Code comment compliance verification |
-| `mczkzk:claim-verifier` | sonnet | pr-review | Verify strong claims in comments match code behavior |
-| `mczkzk:performance-checker` | sonnet | pr-review | Detect performance regressions on hot paths |
-| `mczkzk:symmetry-checker` | sonnet | pr-review | Find asymmetric validation / control-flow gaps |
-| `mczkzk:output-validity-checker` | opus | pr-review | Adversarially test whether normal input can yield no valid result |
+| `mczkzk:code-tracer` | opus | code-review | Code path and dependency tracing |
+| `mczkzk:git-historian` | sonnet | code-review | Git blame, log, and change pattern analysis |
+| `mczkzk:past-pr-reviewer` | sonnet | code-review | Past PR comment re-applicability check |
+| `mczkzk:code-comment-checker` | sonnet | code-review | Code comment compliance verification |
+| `mczkzk:claim-verifier` | sonnet | code-review | Verify strong claims in comments match code behavior |
+| `mczkzk:performance-checker` | sonnet | code-review | Detect performance regressions on hot paths |
+| `mczkzk:symmetry-checker` | sonnet | code-review | Find asymmetric validation / control-flow gaps |
+| `mczkzk:output-validity-checker` | opus | code-review | Adversarially test whether normal input can yield no valid result |
 
 ## Plugins / MCP
 
 ### Required by skills
-- Slack MCP — Used by `/pr-review` for discussion context (MCP registry)
-- Atlassian MCP — Used by `/pr-review` for JIRA context (MCP registry). `/jira-fetch` (and `/custom-feature-dev` through it) calls the JIRA REST API directly with `.jira.env` instead
+- Slack MCP — Used by `/mczkzk:code-review` for discussion context (MCP registry)
+- Atlassian MCP — Used by `/mczkzk:code-review` for JIRA context (MCP registry). `/jira-fetch` (and `/mczkzk:feature-dev` through it) calls the JIRA REST API directly with `.jira.env` instead
 
 ### [Bundled skills](https://code.claude.com/docs/en/skills#bundled-skills) (included with Claude Code)
-- simplify — Code quality pass with 3 parallel agents (reuse, quality, efficiency). Called by `/custom-simplify`
+- simplify — Code quality pass with 3 parallel agents (reuse, quality, efficiency). Called by `/mczkzk:simplify`
 - batch — Codebase-wide parallel changes. Decomposes into 5-30 units, each in isolated git worktree. **Each unit auto-creates a PR**
 - security-review — Security review of the current branch's pending changes
 

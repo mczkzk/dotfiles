@@ -38,3 +38,6 @@
 .claude/agents/symmetry-checker.md
 .claude/agents/test-runner.md
 .claude/agents/web-researcher.md
+.claude/skills/mczkzk/skills/custom-simplify
+.claude/skills/mczkzk/skills/custom-feature-dev
+.claude/skills/mczkzk/skills/pr-review

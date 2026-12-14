@@ -111,7 +111,7 @@ Then open a new terminal so the new `.zshrc` is loaded.
   claude mcp add --scope user playwright -- npx @playwright/mcp@latest
   ```
   `/e2e-verify` and `/e2e-record` need playwright. Slack and Atlassian are connected from the claude.ai account, not here
-- **Codex CLI**: installed by the Brewfile (`cask "codex"`). Run `codex login` once. Used by `/pr-review` and the codex plugin. Keep it up to date with `brew upgrade`: macOS blocks old builds as malware once OpenAI revokes the certificate they were signed with
+- **Codex CLI**: installed by the Brewfile (`cask "codex"`). Run `codex login` once. Used by `/mczkzk:code-review` and the codex plugin. Keep it up to date with `brew upgrade`: macOS blocks old builds as malware once OpenAI revokes the certificate they were signed with
 
 ### Setting up encryption from scratch (first machine only)
 

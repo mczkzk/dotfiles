@@ -1,5 +1,5 @@
 ---
-name: custom-feature-dev
+name: feature-dev
 description: Feature development kickstarter. Fetches external context (JIRA, GitHub Issues), creates plan.md and SPEC.md, then launches /feature-dev with full context. Use this whenever the user wants to start building a feature, gives a task/ticket number, or says something like "this issue/ticket to implement".
 argument-hint: "<requirements description or issue number (e.g. PROJ-123, issue-45, add-user-auth)>"
 disable-model-invocation: true
@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Custom Feature Dev
 
-One command to go from a ticket number or feature idea to a running `/feature-dev` session with full context.
+One command to go from a ticket number or feature idea to a running `/feature-dev:feature-dev` session (the official plugin, not this skill) with full context.
 
 ## Step 1: Parse Input
 
@@ -118,7 +118,7 @@ fi
 
 `--no-track` is required: starting from `origin/<default>` otherwise sets the new branch's upstream to the default branch, so `push.autoSetupRemote` never kicks in and `git push` fails with "upstream branch does not match the name of your current branch".
 
-## Step 7: Launch /feature-dev
+## Step 7: Launch /feature-dev:feature-dev
 
 Read the prompt template from `${CLAUDE_SKILL_DIR}/references/feature-dev-prompt.md` and fill in:
 
