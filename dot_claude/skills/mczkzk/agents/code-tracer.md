@@ -70,4 +70,4 @@ Return structured findings:
 - Do not make code changes
 - Do not run application code (only static file reads and search)
 - Do not speculate about behavior without evidence from code
-- Do not analyze git history (use `git-historian` for that)
+- Do not analyze git history (use `mczkzk:git-historian` for that)

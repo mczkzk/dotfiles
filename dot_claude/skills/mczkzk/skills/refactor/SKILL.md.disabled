@@ -46,16 +46,16 @@ Launch **all 4 agents in parallel** to analyze the target files:
 
 | Agent | What it checks |
 |-------|---------------|
-| `test-runner` | Tests pass (must be green before any changes) |
-| `reuse-finder` | Existing definitions that can replace new code |
-| `security-reviewer` | OWASP vulnerabilities, auth/authz, data exposure |
-| `convention-checker` | Project rules, conventions, naming, structure |
+| `mczkzk:test-runner` | Tests pass (must be green before any changes) |
+| `mczkzk:reuse-finder` | Existing definitions that can replace new code |
+| `mczkzk:security-reviewer` | OWASP vulnerabilities, auth/authz, data exposure |
+| `mczkzk:convention-checker` | Project rules, conventions, naming, structure |
 
 While agents run, read the target files yourself to understand the code structure.
 
-**If `test-runner` returns FAIL**: Discard all other agent results. Report the test failure and stop. The user must fix tests before refactoring.
+**If `mczkzk:test-runner` returns FAIL**: Discard all other agent results. Report the test failure and stop. The user must fix tests before refactoring.
 
-**If `test-runner` returns PASS**: Proceed with the other 3 agents' results.
+**If `mczkzk:test-runner` returns PASS**: Proceed with the other 3 agents' results.
 
 ### 3. Present Findings & Confirm
 
@@ -65,13 +65,13 @@ Consolidate all agent results into a single report:
 ## Analysis Results
 
 ### Reuse Opportunities
-- [findings from reuse-finder]
+- [findings from mczkzk:reuse-finder]
 
 ### Security Issues
-- [findings from security-reviewer]
+- [findings from mczkzk:security-reviewer]
 
 ### Convention Deviations
-- [findings from convention-checker]
+- [findings from mczkzk:convention-checker]
 
 ### Suggested Refactorings
 - [your own analysis based on techniques below]
@@ -81,11 +81,11 @@ Consolidate all agent results into a single report:
 
 ### 4. Micro-Cycle (Repeat)
 1. **Small change** (one technique, one location)
-2. **Test via `test-runner` agent** (must stay green)
+2. **Test via `mczkzk:test-runner` agent** (must stay green)
 3. **Commit** (enable rollback)
 
 ### 5. Complete
-- Run full test suite + linting/type check via `test-runner` agent
+- Run full test suite + linting/type check via `mczkzk:test-runner` agent
 - Verify improved readability
 
 ## Key Principles

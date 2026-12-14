@@ -32,10 +32,10 @@ Set `$FEATURE_ID` to the resolved identifier (e.g. `PROJ-123`, `issue-45`, or `a
 
 ### JIRA Ticket
 
-1. Run `/jira-fetch $FEATURE_ID`
+1. Run `/mczkzk:jira-fetch $FEATURE_ID`
 2. Read the generated `.claude/tasks/$FEATURE_ID/jira/jira.md`
 3. Check for linked issues, subtasks, parent tickets in jira.md
-4. If there are important linked tickets (blockers, "is caused by", related work), fetch those too with `/jira-fetch` and note their summaries
+4. If there are important linked tickets (blockers, "is caused by", related work), fetch those too with `/mczkzk:jira-fetch` and note their summaries
 
 ### GitHub Issue
 

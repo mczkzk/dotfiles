@@ -36,7 +36,7 @@ In `.claude/tasks/<TASK>/`, read whichever of these exist. Skip images and `scre
 | `review-response.md` | How those findings were answered |
 | other `*.md` | Skim headings and read what looks relevant |
 
-**If `jira/jira.md` is missing** and the task ID is a ticket key (not a placeholder number like `ABC-000-...`, and not a plain slug), run `/jira-fetch <TASK>` via the Skill tool, then read the result. If the fetch fails, continue without it and mention that.
+**If `jira/jira.md` is missing** and the task ID is a ticket key (not a placeholder number like `ABC-000-...`, and not a plain slug), run `/mczkzk:jira-fetch <TASK>` via the Skill tool, then read the result. If the fetch fails, continue without it and mention that.
 
 If the directory does not exist at all, say so and continue with git and the PR only.
 

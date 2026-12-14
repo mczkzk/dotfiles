@@ -31,22 +31,22 @@ Launch **2 agents in parallel**:
 
 | Agent | Role |
 |-------|------|
-| `convention-checker` | Check target files against project conventions and neighboring file patterns |
-| `test-runner` | Run tests to confirm green before changes |
+| `mczkzk:convention-checker` | Check target files against project conventions and neighboring file patterns |
+| `mczkzk:test-runner` | Run tests to confirm green before changes |
 
-**If `test-runner` returns FAIL**: Report failure and stop. Fix tests first.
+**If `mczkzk:test-runner` returns FAIL**: Report failure and stop. Fix tests first.
 
-**If `test-runner` returns PASS**: Proceed.
+**If `mczkzk:test-runner` returns PASS**: Proceed.
 
 ### 2. Launch /simplify
 
-Invoke `/simplify` with the resolved target and convention-checker findings:
+Invoke `/simplify` with the resolved target and mczkzk:convention-checker findings:
 
 ```
 Simplify the following files: [resolved target files]
 
 Convention issues to address:
-[convention-checker findings, if any]
+[mczkzk:convention-checker findings, if any]
 
 Scope rules:
 - Before keeping any helper the diff adds or calls, grep for an existing function that does the same thing. If the diff calls a file-local copy while a shared one exists, switch to the shared one, even though the copy predates the diff.
@@ -55,7 +55,7 @@ Scope rules:
 
 ### 3. Post-Check
 
-After `/simplify` completes, run `test-runner` agent to verify no regressions.
+After `/simplify` completes, run `mczkzk:test-runner` agent to verify no regressions.
 
 - **PASS** → Done
 - **FAIL** → Report which tests broke. Ask user whether to revert or fix.

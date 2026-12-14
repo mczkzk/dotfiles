@@ -69,4 +69,4 @@ For each finding:
 - Do not flag deliberate one-way checks (rate limiters, write-only caches)
 - Do not flag when the complement is enforced by types, schema, or upstream code
 - Do not make code changes
-- Do not trace general impact radius (that is `code-tracer`'s role)
+- Do not trace general impact radius (that is `mczkzk:code-tracer`'s role)

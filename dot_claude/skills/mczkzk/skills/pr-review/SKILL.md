@@ -54,7 +54,7 @@ Launch **2a and 2b in parallel**:
 2a. **Load Plan Context**
    - Extract ticket key from PR branch name or title (e.g., `PROJ-123`)
    - Search: `.claude/tasks/{TICKET-KEY}/` directory
-   - If ticket key was found, always run `/jira-fetch {TICKET-KEY}` to get the latest JIRA state
+   - If ticket key was found, always run `/mczkzk:jira-fetch {TICKET-KEY}` to get the latest JIRA state
    - Read these files (skip if absent):
      - `jira.md` — requirements, stakeholder decisions
      - `plan.md` — design, implementation decisions, investigation findings
@@ -108,36 +108,36 @@ Each agent returns a list of issues with the reason each was flagged.
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **B** | `security-reviewer` | the diff touches authentication, authorization, input from users or other systems, queries, file paths, secrets, or what data a response returns | OWASP vulnerabilities, auth/authz, data exposure |
+| **B** | `mczkzk:security-reviewer` | the diff touches authentication, authorization, input from users or other systems, queries, file paths, secrets, or what data a response returns | OWASP vulnerabilities, auth/authz, data exposure |
 
 **Group 2 — Rule & convention compliance** (matches diff against codified standards)
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **C** | `convention-checker` | the project has rules or skills that match the changed files (from 2b), or CLAUDE.md states conventions for this kind of code | Audit changes for compliance with CLAUDE.md and loaded rules/skills from 2b. Note: CLAUDE.md is guidance for Claude writing code, so not all instructions apply during review |
-| **D** | `code-comment-checker` | modified files contain TODO, NOTE, FIXME, invariant or contract comments near the changed lines | Read code comments (TODO, NOTE, FIXME, invariants, contracts) in modified files, verify the PR complies |
+| **C** | `mczkzk:convention-checker` | the project has rules or skills that match the changed files (from 2b), or CLAUDE.md states conventions for this kind of code | Audit changes for compliance with CLAUDE.md and loaded rules/skills from 2b. Note: CLAUDE.md is guidance for Claude writing code, so not all instructions apply during review |
+| **D** | `mczkzk:code-comment-checker` | modified files contain TODO, NOTE, FIXME, invariant or contract comments near the changed lines | Read code comments (TODO, NOTE, FIXME, invariants, contracts) in modified files, verify the PR complies |
 
 **Group 3 — Completeness & consistency** (stress-tests the diff for self-consistency)
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **E** | `symmetry-checker` | the diff adds or changes a guard, validation, or a correction to a computed quantity | Find asymmetric validation / control-flow: a guard on "A set" asserts about B, but no reverse guard on "B set" about A (or an "A ⇔ B" combined guard) exists. Flags newly introduced invariant-violation shapes the diff accepts. Also asymmetric **application**: when the diff adds a correction, factor or weight to one computation of a quantity, find every other place that computes or consumes the same quantity and check it got the same treatment, so two parts of the product do not disagree about one number |
-| **F** | `claim-verifier` | new or modified comments make strong claims (idempotent, atomic, thread-safe, ensures, prevents) | Verify strong claims in new/modified comments (idempotent, atomic, thread-safe, ensures X, prevents Y) against the actual code. Flags comments that lie |
+| **E** | `mczkzk:symmetry-checker` | the diff adds or changes a guard, validation, or a correction to a computed quantity | Find asymmetric validation / control-flow: a guard on "A set" asserts about B, but no reverse guard on "B set" about A (or an "A ⇔ B" combined guard) exists. Flags newly introduced invariant-violation shapes the diff accepts. Also asymmetric **application**: when the diff adds a correction, factor or weight to one computation of a quantity, find every other place that computes or consumes the same quantity and check it got the same treatment, so two parts of the product do not disagree about one number |
+| **F** | `mczkzk:claim-verifier` | new or modified comments make strong claims (idempotent, atomic, thread-safe, ensures, prevents) | Verify strong claims in new/modified comments (idempotent, atomic, thread-safe, ensures X, prevents Y) against the actual code. Flags comments that lie |
 
 **Group 4 — Impact & dependency analysis** (reads beyond the diff to trace ripple effects)
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **G** | `code-tracer` | a changed function or module has callers outside the diff, or the diff adds an `await` before a write, or one layer starts reading a field another layer produces | Trace the impact radius of changed functions/modules: enumerate callers and callees, follow data flow through transformations, detect circular or broken dependency chains. Focus on non-obvious indirect effects the diff alone does not reveal. Three traces are mandatory when the diff gives them something to follow. **(1) Across an await:** for every `await` the diff adds before a write (save, delete, reset), check what the write targets. If the target is read from shared state when the write runs (current record, selected id, store, global) rather than captured before the wait, and nothing blocks the user meanwhile, the write can land on a different record. Also check that one user action does not now run the same destructive step twice, and that code after a call which swallows its own errors does not continue as if it succeeded. **(2) Across layers:** when one layer starts reading a field, follow it to where the value is produced (query column list, serializer, API response) and confirm it is really emitted. **(3) Through the tests:** a test that hands the new field in by stub, mock or fixture proves nothing about whether the real producer emits it. Say so when that is the only evidence. **When checking that an earlier finding was fixed**, do not stop at the scenario the finding described. List everything else that can change during the same wait or reach the same code (the same record chosen again, a second action of the same kind, a different field of the same form, a retry) and check each one against the fix. A guard that compares one thing only covers the scenario its author had in mind |
-| **H** | `performance-checker` | the diff changes shared code (selectors, utilities, middleware) or code that runs on render, on every state change, or in a loop | Detect cost profile changes in shared code (selectors, utilities, middleware) and trace callers on hot paths (render, stateChanged, animation loops). Verify memoization integrity |
-| **I** | `reuse-finder` | the diff adds new functions, types, constants or components | New definitions that duplicate existing code in the codebase |
+| **G** | `mczkzk:code-tracer` | a changed function or module has callers outside the diff, or the diff adds an `await` before a write, or one layer starts reading a field another layer produces | Trace the impact radius of changed functions/modules: enumerate callers and callees, follow data flow through transformations, detect circular or broken dependency chains. Focus on non-obvious indirect effects the diff alone does not reveal. Three traces are mandatory when the diff gives them something to follow. **(1) Across an await:** for every `await` the diff adds before a write (save, delete, reset), check what the write targets. If the target is read from shared state when the write runs (current record, selected id, store, global) rather than captured before the wait, and nothing blocks the user meanwhile, the write can land on a different record. Also check that one user action does not now run the same destructive step twice, and that code after a call which swallows its own errors does not continue as if it succeeded. **(2) Across layers:** when one layer starts reading a field, follow it to where the value is produced (query column list, serializer, API response) and confirm it is really emitted. **(3) Through the tests:** a test that hands the new field in by stub, mock or fixture proves nothing about whether the real producer emits it. Say so when that is the only evidence. **When checking that an earlier finding was fixed**, do not stop at the scenario the finding described. List everything else that can change during the same wait or reach the same code (the same record chosen again, a second action of the same kind, a different field of the same form, a retry) and check each one against the fix. A guard that compares one thing only covers the scenario its author had in mind |
+| **H** | `mczkzk:performance-checker` | the diff changes shared code (selectors, utilities, middleware) or code that runs on render, on every state change, or in a loop | Detect cost profile changes in shared code (selectors, utilities, middleware) and trace callers on hot paths (render, stateChanged, animation loops). Verify memoization integrity |
+| **I** | `mczkzk:reuse-finder` | the diff adds new functions, types, constants or components | New definitions that duplicate existing code in the codebase |
 
 **Group 5 — Historical context** (leverages git history and prior PRs)
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **J** | `git-historian` | the diff edits existing logic (not only new files), especially code that was changed or reverted before | Read git blame and history of modified code to identify bugs in light of historical context (e.g., reverted patterns being reintroduced) |
-| **K** | `past-pr-reviewer` | the changed files have earlier PRs with review comments | Read previous PRs that touched these files, check for review comments that may also apply |
+| **J** | `mczkzk:git-historian` | the diff edits existing logic (not only new files), especially code that was changed or reverted before | Read git blame and history of modified code to identify bugs in light of historical context (e.g., reverted patterns being reintroduced) |
+| **K** | `mczkzk:past-pr-reviewer` | the changed files have earlier PRs with review comments | Read previous PRs that touched these files, check for review comments that may also apply |
 
 **Group 6 — Dependencies** (reads what a version change brings in)
 
@@ -149,7 +149,7 @@ Each agent returns a list of issues with the reason each was flagged.
 
 | Agent | Type | Launch when | Responsibility |
 |-------|------|-------------|----------------|
-| **L** | `output-validity-checker` | the diff touches a solver, optimizer, validator, allocator, calculation, or a rule that splits input into groups | Attack the feature's output validity: treat the ticket's worked examples as the happy path, construct normal-but-unbalanced / partitioned inputs they do NOT cover, and **reproduce empirically** whether the change can return **no valid output** (infeasible / empty / error). See the agent definition for method |
+| **L** | `mczkzk:output-validity-checker` | the diff touches a solver, optimizer, validator, allocator, calculation, or a rule that splits input into groups | Attack the feature's output validity: treat the ticket's worked examples as the happy path, construct normal-but-unbalanced / partitioned inputs they do NOT cover, and **reproduce empirically** whether the change can return **no valid output** (infeasible / empty / error). See the agent definition for method |
 
 **Codex reviewer (skip only if the `codex` command is not installed).** Agents B to M all run on Claude, and one model family tends to miss the same kinds of bug together. Run one Codex review in parallel with them:
 
@@ -207,7 +207,7 @@ Do not downgrade an output-validity finding (feature can return no valid result)
   - Prepend `[URGENT]` if urgency signals found (direct mentions requesting review, deadline pressure, CVE/security fixes)
 - **Important**: Only flag findings in files tracked by git (`git ls-files`). Do NOT flag content in `.gitignore`d or auto-generated files
 - Create Verification Plan: prerequisites, setup, test scenarios, expected results
-  - If agent L ran, include one **negative scenario** for the core output from its findings, and mark it **MUST-EXECUTE before merge** (via `/e2e-verify` or a unit repro)
+  - If agent L ran, include one **negative scenario** for the core output from its findings, and mark it **MUST-EXECUTE before merge** (via `/mczkzk:e2e-verify` or a unit repro)
 
 ### Phase 6: Output (depends on Phase 5)
 

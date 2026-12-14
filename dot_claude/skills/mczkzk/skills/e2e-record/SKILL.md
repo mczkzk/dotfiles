@@ -1,18 +1,18 @@
 ---
 name: e2e-record
-description: "Playwright MCP で UI 操作を動画 (mp4) に録画する。バグの再現動画、操作手順の動画、PR に貼る動画が欲しいときに使う。「動画撮って」「録画して」「再現動画」で発動。/e2e-verify の video オプションからも呼ばれる。"
+description: "Playwright MCP で UI 操作を動画 (mp4) に録画する。バグの再現動画、操作手順の動画、PR に貼る動画が欲しいときに使う。「動画撮って」「録画して」「再現動画」で発動。/mczkzk:e2e-verify の video オプションからも呼ばれる。"
 argument-hint: "[env] <録画したい手順 | review.md のシナリオ名>"
 ---
 
 # E2E Record
 
 Playwright MCP のブラウザで UI 操作を通しで録画し、mp4 にして保存する。
-**手順の決め方は持たない**。何を撮るかは引数（または呼び出し元の `/e2e-verify`）が決める。
+**手順の決め方は持たない**。何を撮るかは引数（または呼び出し元の `/mczkzk:e2e-verify`）が決める。
 撮る手順が曖昧なら、録画を始める前にユーザーに確認する。
 
 ## Setup
 
-1. **設定** — `/e2e-verify` と同じ `.claude/e2e-verify/config.yaml` を読む（URL、アカウント、`component-gotchas`）。環境トークンの扱いも `/e2e-verify` と同じ。
+1. **設定** — `/mczkzk:e2e-verify` と同じ `.claude/e2e-verify/config.yaml` を読む（URL、アカウント、`component-gotchas`）。環境トークンの扱いも `/mczkzk:e2e-verify` と同じ。
 2. **Playwright MCP** — `ToolSearch` で `mcp__playwright__browser_run_code_unsafe` を取得。なければ中断。
 3. **ffmpeg (変換用)** — `which ffmpeg ffprobe`。なければ webm のまま渡し、mp4 にできないことを報告する。
 4. **ffmpeg (録画用)** — Playwright は録画に**自分の版の** ffmpeg を使う。版が合わないと、エラーも出ずに動画ファイルが空のまま終わる。MCP が使う playwright-core が要求する版を調べ、無ければその playwright-core で入れる。
@@ -119,10 +119,10 @@ ffmpeg -v error -y -i <scratchpad>/frames/f%02d.png -vf "scale=320:-1,tile=7x3" 
 
 ### 6. 保存と記録
 
-- 保存先は `/e2e-verify` のスクリーンショットと同じ `.claude/tasks/{ISSUE-KEY}/screenshots/`。ファイル名は `e2e-<シナリオ>-<内容>.mp4`
+- 保存先は `/mczkzk:e2e-verify` のスクリーンショットと同じ `.claude/tasks/{ISSUE-KEY}/screenshots/`。ファイル名は `e2e-<シナリオ>-<内容>.mp4`
 - 途中経過の webm、フレーム、失敗した録画は scratchpad に置き、リポジトリに入れない
 - 同じディレクトリの `README.md` に追記する: 何の動画か、長さと解像度、手順の要約、`log` で取れた値、**字幕は録画用に重ねたものでアプリの表示ではないこと**、使ったデータと片付けの結果
-- 操作の癖は `component-gotchas` に同期する。やり方は `/e2e-verify` の Post-verification と同じ（同じ見出しがあれば書き換え、通用した項目は `verified:` を更新、合わなかった項目は修正か削除、座標は書かない）
+- 操作の癖は `component-gotchas` に同期する。やり方は `/mczkzk:e2e-verify` の Post-verification と同じ（同じ見出しがあれば書き換え、通用した項目は `verified:` を更新、合わなかった項目は修正か削除、座標は書かない）
 
 ## Output
 

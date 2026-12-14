@@ -12,8 +12,7 @@ dot_claude/
 ├── reader-profile.md      # My level per field, referenced from CLAUDE.md (age-encrypted in chezmoi)
 ├── settings.json          # Permission and tool settings (see "settings.json ownership" below)
 ├── statusline-command.sh  # Status line renderer
-├── skills/                # Custom skills (see table below)
-├── agents/                # Subagent definitions (used by skills via Agent tool)
+├── skills/mczkzk/         # Personal plugin holding my skills and agents (see "Personal plugin" below)
 ├── rules/                 # Path-scoped rules (loaded when matching files)
 └── scripts/               # Hook and helper scripts
 ```
@@ -38,6 +37,17 @@ Claude Code writes to `settings.json` itself (`/model`, `/config`, and per-model
 To let a setting differ between PCs:
 - A whole top-level key: remove it from the template. Each PC keeps its current value and changes it from inside Claude Code from then on
 - Part of a shared key (for example one plugin in `enabledPlugins`): add a flag under `[data]` in `~/.config/chezmoi/chezmoi.toml` and branch on it in the template, as done for pstack and ponytail with `claude_extra_plugins`
+
+## Personal plugin
+
+My skills and agents live in one plugin, `mczkzk`, at `skills/mczkzk/` (`.claude-plugin/plugin.json`, `skills/`, `agents/`). Claude Code loads a plugin folder under `~/.claude/skills/` in place, so `chezmoi apply` is all a machine needs (no marketplace, no `settings.json` entry). Run `/reload-plugins` or start a new session after editing.
+
+Why a plugin: a personal skill with the same name as a built-in command or bundled skill silently replaces it, and a name Claude Code later reserves stops loading. Plugin names are namespaced, so `/mczkzk:dig` always works, and the bare `/dig` still works while nothing else uses that name.
+
+- Skills: type the bare name (`/dig`). Inside a skill, refer to another skill as `/mczkzk:<name>`, because Claude only sees the namespaced name
+- Agents: always `mczkzk:<name>` (the bare name is not found)
+- Plugin agents ignore the `hooks`, `mcpServers` and `permissionMode` frontmatter fields
+- chezmoi does not delete files whose source was removed: after moving or deleting a skill or agent, add its old path to `.chezmoiremove` at the repository root so every machine deletes it on apply
 
 ## Skills
 
@@ -92,24 +102,24 @@ Run **Step 3** (E2E, optional) then **Step 5** (Review) from My PR flow.
 
 ## Agents (subagents)
 
-Defined in `agents/`, invoked by skills via the Agent tool.
+Defined in `skills/mczkzk/agents/`, invoked by skills via the Agent tool as `mczkzk:<name>`.
 
 | Agent | Model | Used by | Role |
 |-------|-------|---------|------|
-| `test-runner` | haiku | custom-simplify | Run tests in isolated context |
-| `reuse-finder` | sonnet | pr-review | Find existing code to reuse |
-| `security-reviewer` | sonnet | pr-review | OWASP-focused security review |
-| `convention-checker` | sonnet | pr-review, custom-simplify | Project convention compliance |
-| `complexity-analyzer` | sonnet | scrum-poker | Code complexity metrics |
-| `web-researcher` | sonnet | — | Web search for docs and solutions |
-| `code-tracer` | opus | pr-review | Code path and dependency tracing |
-| `git-historian` | sonnet | pr-review | Git blame, log, and change pattern analysis |
-| `past-pr-reviewer` | sonnet | pr-review | Past PR comment re-applicability check |
-| `code-comment-checker` | sonnet | pr-review | Code comment compliance verification |
-| `claim-verifier` | sonnet | pr-review | Verify strong claims in comments match code behavior |
-| `performance-checker` | sonnet | pr-review | Detect performance regressions on hot paths |
-| `symmetry-checker` | sonnet | pr-review | Find asymmetric validation / control-flow gaps |
-| `output-validity-checker` | opus | pr-review | Adversarially test whether normal input can yield no valid result |
+| `mczkzk:test-runner` | haiku | custom-simplify | Run tests in isolated context |
+| `mczkzk:reuse-finder` | sonnet | pr-review | Find existing code to reuse |
+| `mczkzk:security-reviewer` | sonnet | pr-review | OWASP-focused security review |
+| `mczkzk:convention-checker` | sonnet | pr-review, custom-simplify | Project convention compliance |
+| `mczkzk:complexity-analyzer` | sonnet | scrum-poker | Code complexity metrics |
+| `mczkzk:web-researcher` | sonnet | — | Web search for docs and solutions |
+| `mczkzk:code-tracer` | opus | pr-review | Code path and dependency tracing |
+| `mczkzk:git-historian` | sonnet | pr-review | Git blame, log, and change pattern analysis |
+| `mczkzk:past-pr-reviewer` | sonnet | pr-review | Past PR comment re-applicability check |
+| `mczkzk:code-comment-checker` | sonnet | pr-review | Code comment compliance verification |
+| `mczkzk:claim-verifier` | sonnet | pr-review | Verify strong claims in comments match code behavior |
+| `mczkzk:performance-checker` | sonnet | pr-review | Detect performance regressions on hot paths |
+| `mczkzk:symmetry-checker` | sonnet | pr-review | Find asymmetric validation / control-flow gaps |
+| `mczkzk:output-validity-checker` | opus | pr-review | Adversarially test whether normal input can yield no valid result |
 
 ## Plugins / MCP
 

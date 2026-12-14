@@ -1,0 +1,4 @@
+{
+  "name": "mczkzk",
+  "description": "Personal skills and agents. Packaged as a plugin so the names are namespaced (/mczkzk:<skill>) and never collide with built-in commands"
+}

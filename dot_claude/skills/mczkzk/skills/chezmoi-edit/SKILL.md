@@ -13,7 +13,7 @@ chezmoi managed | grep <filename>
 
 - **管理下の場合**: `~/.local/share/chezmoi/` のソースファイルを編集する。ホームディレクトリのファイルを直接変更してはいけない
 - **管理外の場合**: ホームディレクトリのファイルを直接編集してよい
-- **新規作成で親ディレクトリが管理下の場合**: ソース側に作成する（例: `~/.claude/skills/` が管理下なら、新スキルも `dot_claude/skills/` に作る）
+- **新規作成で親ディレクトリが管理下の場合**: ソース側に作成する（例: 新しいスキルは `dot_claude/skills/mczkzk/skills/<名前>/`、エージェントは `dot_claude/skills/mczkzk/agents/` に作る。自分のスキルとエージェントは mczkzk プラグインにまとめてあるため）
 
 ## パスマッピング
 

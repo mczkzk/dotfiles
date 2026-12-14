@@ -43,5 +43,5 @@ Return structured findings:
 ## What NOT to Do
 
 - Do not make code changes
-- Do not trace code execution paths (use `code-tracer` for that)
+- Do not trace code execution paths (use `mczkzk:code-tracer` for that)
 - Do not speculate about intent without evidence from commit messages or code
