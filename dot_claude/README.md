@@ -20,6 +20,7 @@ dot_claude/
 | File | Description |
 |------|-------------|
 | `rules/ts-guidelines.md` | TypeScript coding guidelines (`*.ts`, `*.tsx`) |
+| `rules/ui-ux.md` | What to check by eye before reporting a visible UI change (`*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.astro`, `*.html`, `*.css`, `*.scss`). Points to `/ux-check` |
 | `scripts/deny-check.sh` | Pre-tool use hook for command validation |
 | `scripts/chezmoi-guard.sh` | Pre-tool use hook: blocks Write/Edit to chezmoi-managed paths, suggests source path |
 | `scripts/md-to-html.sh` | Turns a Markdown draft into an HTML page with a copy button per post (used by `/post-draft`) |
@@ -62,6 +63,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | `/scrum-poker` | manual | One-shot. Returns estimate only |
 | `/jira-fetch` | manual | One-shot. Fetches JIRA ticket to `.claude/tasks/` |
 | `/e2e-verify` | manual | Interactive. Verify UI with Playwright, take screenshots. `video` also records the failing step via `/e2e-record` |
+| `/ux-check` | manual/auto | After a visible UI change, before reporting it: screenshots of the whole screen with lifelike content, per state and width, shown to `mczkzk:ux-reviewer`, which is not told why it was built that way. Fix what would mislead, report what pictures cannot show |
 | `/e2e-record` | manual/auto | One-shot. Record a UI flow with Playwright as an mp4 (needs ffmpeg). Standalone, or called by `/e2e-verify video` |
 | `/video-debug` | manual | Extract frames from screen recording for visual debugging |
 | `/visual-explainer` | manual/auto | Interactive. Explain a mechanism, cause, or open question as one HTML report built from real screenshots, diagrams, video, and measured numbers (published as a private Artifact, optional PDF via headless Chrome). For study topics such as math, the page is built around interactive diagrams |
@@ -86,7 +88,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 2. **Simplify** —
    - Small: `/simplify`
    - Medium/Large: `/mczkzk:simplify [target]` (convention check + test + simplify)
-3. **E2E** — `/e2e-verify` to verify UI changes with Playwright (optional). Add `video` for a reproduction video, or `/e2e-record` to record a flow on its own
+3. **E2E** — `/ux-check` after a visible UI change (does it read right to the person using it), `/e2e-verify` to verify UI changes with Playwright (optional). Add `video` for a reproduction video, or `/e2e-record` to record a flow on its own
 4. **PR** — `/create-pr` to open a PR with auto-filled template
 5. **Review** — fix if needed
    - Default: `/mczkzk:code-review` (with agents + JIRA/Slack/plan.md)
@@ -120,6 +122,7 @@ Defined in `skills/mczkzk/agents/`, invoked by skills via the Agent tool as `mcz
 | `mczkzk:performance-checker` | sonnet | code-review | Detect performance regressions on hot paths |
 | `mczkzk:symmetry-checker` | sonnet | code-review | Find asymmetric validation / control-flow gaps |
 | `mczkzk:output-validity-checker` | opus | code-review | Adversarially test whether normal input can yield no valid result |
+| `mczkzk:ux-reviewer` | opus | ux-check | Read screenshots as a first-time user, without the design intent, and report what would be misread |
 
 ## Plugins / MCP
 
