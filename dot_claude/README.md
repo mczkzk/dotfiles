@@ -23,7 +23,7 @@ dot_claude/
 | `rules/ui-ux.md` | What to check by eye before reporting a visible UI change (`*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.astro`, `*.html`, `*.css`, `*.scss`). Points to `/ux-check` |
 | `scripts/deny-check.sh` | Pre-tool use hook for command validation |
 | `scripts/chezmoi-guard.sh` | Pre-tool use hook: blocks Write/Edit to chezmoi-managed paths, suggests source path |
-| `scripts/md-to-html.sh` | Turns a Markdown draft into an HTML page with a copy button per post (used by `/post-draft`) |
+| `scripts/md-to-html.sh` | Turns a Markdown draft into an HTML page with a copy button per post (used by `/paste-ready-draft`) |
 
 ### settings.json ownership
 
@@ -69,7 +69,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | `/visual-explainer` | manual/auto | Interactive. Explain a mechanism, cause, or open question as one HTML report built from real screenshots, diagrams, video, and measured numbers (published as a private Artifact, optional PDF via headless Chrome). For study topics such as math, the page is built around interactive diagrams |
 | `/catchup` | manual/auto | One-shot. Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
 | `/spike-branch` | manual | Interactive. Spike implementation on throwaway branch, document findings, split into subtasks |
-| `/post-draft` | manual/auto | Turns a Markdown draft for Slack, JIRA, GitHub or Confluence into an HTML page with a copy button per post, so pasted text keeps its formatting. Never posts |
+| `/paste-ready-draft` | manual/auto | Turns a Markdown draft for Slack, JIRA or GitHub into an HTML page with two copy buttons per post (formatted text, or the Markdown itself), so pasted text keeps its formatting. Never posts |
 | `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything (written rules, actual practice counted in full, counter-examples). For root causes, test several hypotheses against each other. Never answer while a checkable item is left unchecked |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual | Interactive. Discuss repo name, create GitHub repo (local-first or GitHub-first) |

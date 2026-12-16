@@ -85,9 +85,14 @@ def render(lines, gap=False):
             ordered = not line.startswith("- ")
             items = []
             while i < len(lines) and re.match(r"^(- |\d+\. )", lines[i]):
-                item = re.sub(r"^(- |\d+\. )", "", lines[i])
-                items.append(f"<li>{inline(item)}</li>")
+                item = inline(re.sub(r"^(- |\d+\. )", "", lines[i]))
                 i += 1
+                # Indented bullets right below an item become its sub-list (one level)
+                sub = []
+                while i < len(lines) and re.match(r"^\s+- ", lines[i]):
+                    sub.append(f"<li>{inline(lines[i].lstrip()[2:])}</li>")
+                    i += 1
+                items.append(f"<li>{item}" + ("<ul>" + "".join(sub) + "</ul>" if sub else "") + "</li>")
             tag = "ol" if ordered else "ul"
             add(f"<{tag}>" + "".join(items) + f"</{tag}>")
             continue
@@ -114,8 +119,12 @@ def card(heading, lines, gap=True):
             notes.append(f"<div class=note>{inline(lines[0][2:])}</div>")
         lines = lines[1:]
     head = f"<h3>{inline(heading)}</h3>" if heading else ""
+    # GitHub fields take Markdown, not pasted formatting, so the source is kept for a second button
+    source = html.escape("\n".join(lines).strip())
     return (f'<section class=card>{head}{"".join(notes)}'
-            f'<button onclick="copyPost(this)">コピー</button><span class=done></span>'
+            f'<button onclick="copyPost(this)">書式つきコピー</button>'
+            f'<button class=md onclick="copyMarkdown(this)">md コピー</button><span class=done></span>'
+            f'<textarea class=source hidden>{source}</textarea>'
             f'<div class=post>{render(lines, gap)}</div></section>')
 
 lines = body.strip().split("\n")
@@ -145,6 +154,7 @@ th{background:#eef1f5}img{max-width:100%;border:1px solid #d9dee5}blockquote{mar
 .card{border:1px solid #d9dee5;border-radius:8px;padding:12px 16px;margin:16px 0}.card h3{margin:0 0 6px}
 .note{color:#5b6470;font-size:13px}.post{border-top:1px dashed #d9dee5;margin-top:8px;padding-top:4px}
 button{font:inherit;padding:4px 18px;margin-top:8px;border:1px solid #1d6fd6;background:#1d6fd6;color:#fff;border-radius:6px;cursor:pointer}
+button.md{margin-left:8px;background:#fff;color:#1d6fd6}
 .done{margin-left:10px;color:#2a7a3b;font-size:13px}pre{background:#f4f5f7;padding:8px 12px;overflow-x:auto}.post p{margin:0}"""
 script = """
 async function copyPost(button) {
@@ -167,10 +177,51 @@ async function copyPost(button) {
   }
   done.textContent = 'コピーしました。メンションは貼ったあと打ち直す';
   setTimeout(() => { done.textContent = ''; }, 4000);
+}
+async function copyMarkdown(button) {
+  const source = button.parentElement.querySelector('.source');
+  const done = button.parentElement.querySelector('.done');
+  try {
+    await navigator.clipboard.writeText(source.value);
+  } catch (e) {
+    // Same fallback as above: a hidden field cannot be selected, so show it for the copy
+    source.hidden = false;
+    source.select();
+    document.execCommand('copy');
+    source.hidden = true;
+  }
+  done.textContent = 'Markdown をコピーしました (GitHub 向け)';
+  setTimeout(() => { done.textContent = ''; }, 4000);
 }"""
 page = (f'<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(title)}</title>'
         f'<style>{style}</style></head><body><h1>{html.escape(title)}</h1>{content}<script>{script}</script></body></html>')
 open(sys.argv[2], "w", encoding="utf-8").write(page)
 PY
-open "$page"
+# Reload the tab that already shows this page, so rebuilding a draft does not pile up tabs
+# Every running Chrome is asked by process id, because a test browser may run beside the everyday one
+url=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$page")
+reloaded=""
+for pid in $(pgrep -x "Google Chrome"); do
+  reloaded=$(osascript -l JavaScript - "$pid" "$url" 2>/dev/null <<'JXA'
+function run(argv) {
+  const chrome = Application(Number(argv[0]));
+  for (const win of chrome.windows()) {
+    const tabs = win.tabs();
+    for (let n = 0; n < tabs.length; n++) {
+      if (tabs[n].url() === argv[1]) {
+        tabs[n].reload();
+        win.activeTabIndex = n + 1;
+        win.index = 1;
+        chrome.activate();
+        return "yes";
+      }
+    }
+  }
+  return "";
+}
+JXA
+)
+  [ "$reloaded" = "yes" ] && break
+done
+[ "$reloaded" = "yes" ] || open "$page"
 echo "$page"
