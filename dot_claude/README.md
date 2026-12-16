@@ -73,6 +73,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything (written rules, actual practice counted in full, counter-examples). For root causes, test several hypotheses against each other. Never answer while a checkable item is left unchecked |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual | Interactive. Discuss repo name, create GitHub repo (local-first or GitHub-first) |
+| `/icon` | manual/auto | Interactive. Make an app or project icon (the current repository's unless told otherwise): collect the real icons of the same kind of app and read their tone, mix in what is particular to this one, show 5 candidates in different directions at real sizes beside the real icons, then turn the chosen one into every file the project needs. Text becomes outlines of an open-licensed font |
 | `/chezmoi-edit` | manual/auto | Auto-resolves chezmoi source path when editing managed files under ~/ |
 
 ## Development Workflow
