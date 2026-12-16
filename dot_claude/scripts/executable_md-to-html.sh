@@ -9,6 +9,9 @@
 #   A "### " heading followed directly by "> " lines starts one post with its
 #   own copy button. The "> " lines are notes for the sender (where to post,
 #   who to mention) and are not copied.
+#   A note "> 添付 <path>" (one file per line, relative to the draft) lists a file to attach.
+#   The post then gets a button that puts those files on the clipboard through copy-server.py
+#   (a page cannot copy files itself). Without the server it copies the command to run instead.
 #   A "### " heading without notes stays a normal heading inside the post,
 #   and a page without any post heading is one post (kept as before, for JIRA comments).
 #   Posts get an empty line between blocks separated by a blank line, because Slack drops paragraph spacing on paste.
@@ -21,7 +24,7 @@ set -euo pipefail
 draft="$1"
 page="${draft%.md}.html"
 python3 -I - "$draft" "$page" <<'PY'
-import html, re, sys
+import html, json, pathlib, re, secrets, shlex, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 title = next((l[2:] for l in text.splitlines() if l.startswith("# ")), "Draft")
 body = text.split("\n---\n", 1)[1] if "\n---\n" in text else text
@@ -114,18 +117,46 @@ def render(lines, gap=False):
 
 def card(heading, lines, gap=True):
     notes = []
+    attachments = []
     while lines and (lines[0].startswith("> ") or not lines[0].strip()):
-        if lines[0].startswith("> "):
+        if lines[0].startswith("> 添付 "):
+            path = (pathlib.Path(sys.argv[1]).resolve().parent / lines[0][5:].strip()).resolve()
+            if not path.is_file():
+                print(f"warning: attachment not found: {path}", file=sys.stderr)
+            attachments.append(path)
+        elif lines[0].startswith("> "):
             notes.append(f"<div class=note>{inline(lines[0][2:])}</div>")
         lines = lines[1:]
     head = f"<h3>{inline(heading)}</h3>" if heading else ""
     # GitHub fields take Markdown, not pasted formatting, so the source is kept for a second button
     source = html.escape("\n".join(lines).strip())
-    return (f'<section class=card>{head}{"".join(notes)}'
-            f'<button onclick="copyPost(this)">書式つきコピー</button>'
-            f'<button class=md onclick="copyMarkdown(this)">md コピー</button><span class=done></span>'
+    # Same look for every copy button: the hint beside it says where that format fits best
+    icon = ('<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+            '<path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>')
+    def button(action, text):
+        return f'<button onclick="{action}">{icon}<span>{text}</span></button>'
+    attach = ""
+    if attachments:
+        # A page cannot put files on the clipboard, so it hands over the command that does
+        command = "~/.claude/scripts/copy-files.sh " + " ".join(shlex.quote(str(p)) for p in attachments)
+        names = "".join(f"<li>{html.escape(p.name)}</li>" for p in attachments)
+        attach = (f'<div class=group><span class=label>② ファイル {len(attachments)} 個</span><div class=cell>'
+                  f'<ul class=files>{names}</ul>'
+                  f'<div class=line>{button("copyFiles(this)", "ファイルをコピー")}'
+                  f'<span class=hint>本文を貼ったあとに押して、投稿先で貼り付ける</span></div>'
+                  f'<textarea class=attach hidden>{html.escape(command)}</textarea>'
+                  f'<textarea class=paths hidden>{html.escape(json.dumps([str(p) for p in attachments]))}</textarea></div></div>')
+    # The numbers give the order: the command replaces the copied text, so the text has to be pasted first
+    label = "① 本文" if attachments else "本文"
+    # The notes say when and where to post, so they must not be skipped on the way to the buttons
+    notes = f'<div class=notes>{"".join(notes)}</div>' if notes else ""
+    return (f'<section class=card>{head}{notes}'
+            f'<div class=group><span class=label>{label}</span><div class=cell>'
+            f'<div class=line>{button("copyPost(this)", "リッチテキストをコピー")}<span class=hint>おすすめ Slack、JIRA など</span></div>'
+            f'<div class=line>{button("copyText(this, &#39;.source&#39;)", "Markdown をコピー")}<span class=hint>おすすめ GitHub など</span></div>'
+            f'</div></div>{attach}'
             f'<textarea class=source hidden>{source}</textarea>'
-            f'<div class=post>{render(lines, gap)}</div></section>')
+            f'<div class=caption>コピーされる本文</div><div class=post>{render(lines, gap)}</div></section>')
 
 lines = body.strip().split("\n")
 # Slack rewrites these on paste, so warn before the draft is copied
@@ -152,14 +183,36 @@ style = """body{font:15px/1.6 -apple-system,sans-serif;max-width:760px;margin:24
 table{border-collapse:collapse;margin:8px 0}th,td{border:1px solid #c8ccd2;padding:4px 10px;text-align:left}
 th{background:#eef1f5}img{max-width:100%;border:1px solid #d9dee5}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #c8ccd2;color:#5b6470}
 .card{border:1px solid #d9dee5;border-radius:8px;padding:12px 16px;margin:16px 0}.card h3{margin:0 0 6px}
-.note{color:#5b6470;font-size:13px}.post{border-top:1px dashed #d9dee5;margin-top:8px;padding-top:4px}
-button{font:inherit;padding:4px 18px;margin-top:8px;border:1px solid #1d6fd6;background:#1d6fd6;color:#fff;border-radius:6px;cursor:pointer}
-button.md{margin-left:8px;background:#fff;color:#1d6fd6}
-.done{margin-left:10px;color:#2a7a3b;font-size:13px}pre{background:#f4f5f7;padding:8px 12px;overflow-x:auto}.post p{margin:0}"""
+.notes{background:#fff8e1;border-left:3px solid #d99a00;border-radius:0 4px 4px 0;padding:6px 10px;margin-top:6px}.note{color:#3d3a2e;font-size:13px;overflow-wrap:anywhere}
+.caption{margin-top:14px;font-size:12px;font-weight:600;color:#5b6470}.post{border:1px solid #d9dee5;border-radius:6px;background:#fafbfc;margin-top:4px;padding:8px 12px;overflow-wrap:anywhere}
+button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 16px;box-sizing:border-box;border:1px solid #1d6fd6;background:#1d6fd6;color:#fff;border-radius:6px;cursor:pointer;white-space:nowrap}
+button.copied{background:#2a7a3b;border-color:#2a7a3b}
+.group{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:8px;margin-top:12px}
+.label{font-size:13px;font-weight:600;line-height:34px}.cell{min-width:0}.line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}
+.files{margin:0 0 6px;padding:0;list-style:none;font:12px/1.7 ui-monospace,monospace;color:#3d444d;overflow-wrap:anywhere}
+.hint{color:#5b6470;font-size:13px}
+pre{background:#f4f5f7;padding:8px 12px;overflow-x:auto}.post p{margin:0}"""
 script = """
+// The button itself says "copied", so nothing on the page moves and the answer is where the eyes already are
+function restore(button) {
+  button.querySelector('span').textContent = button.dataset.label;
+  button.classList.remove('copied');
+  button.style.minWidth = '';
+}
+function confirmCopy(button, message) {
+  // Only the last pressed button says "copied", because the clipboard holds one thing at a time
+  document.querySelectorAll('button.copied').forEach(restore);
+  const text = button.querySelector('span');
+  button.dataset.label = button.dataset.label || text.textContent;
+  // Keep the width while the label is shorter, rounded up so the old label never wraps
+  button.style.minWidth = Math.ceil(button.getBoundingClientRect().width) + 'px';
+  text.textContent = message || 'コピーしました';
+  button.classList.add('copied');
+  clearTimeout(button.timer);
+  button.timer = setTimeout(() => restore(button), 2000);
+}
 async function copyPost(button) {
-  const post = button.parentElement.querySelector('.post');
-  const done = button.parentElement.querySelector('.done');
+  const post = button.closest('.card').querySelector('.post');
   try {
     await navigator.clipboard.write([new ClipboardItem({
       'text/html': new Blob([post.innerHTML], {type: 'text/html'}),
@@ -175,12 +228,10 @@ async function copyPost(button) {
     document.execCommand('copy');
     selection.removeAllRanges();
   }
-  done.textContent = 'コピーしました。メンションは貼ったあと打ち直す';
-  setTimeout(() => { done.textContent = ''; }, 4000);
+  confirmCopy(button);
 }
-async function copyMarkdown(button) {
-  const source = button.parentElement.querySelector('.source');
-  const done = button.parentElement.querySelector('.done');
+async function copyText(button, field) {
+  const source = button.closest('.card').querySelector(field);
   try {
     await navigator.clipboard.writeText(source.value);
   } catch (e) {
@@ -190,13 +241,37 @@ async function copyMarkdown(button) {
     document.execCommand('copy');
     source.hidden = true;
   }
-  done.textContent = 'Markdown をコピーしました (GitHub 向け)';
-  setTimeout(() => { done.textContent = ''; }, 4000);
+  confirmCopy(button);
+}
+async function copyFiles(button) {
+  const card = button.closest('.card');
+  try {
+    // Plain text keeps this a simple request, so the browser sends it without asking the server first
+    const answer = await fetch(helper.url, {method: 'POST', headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify({token: helper.token, files: JSON.parse(card.querySelector('.paths').value)})});
+    if (!answer.ok) throw new Error(await answer.text());
+    confirmCopy(button);
+  } catch (e) {
+    // The helper is not running (it stops after some idle hours), so hand over the command instead
+    confirmCopy(button, 'コマンドをコピー (ターミナルで実行)');
+    navigator.clipboard.writeText(card.querySelector('.attach').value).catch(() => {});
+  }
 }"""
+# The secret keeps other web sites from asking the helper to copy files
+token_file = pathlib.Path.home() / ".cache/md-to-html/token"
+if not token_file.exists():
+    token_file.parent.mkdir(parents=True, exist_ok=True)
+    token_file.write_text(secrets.token_urlsafe(32))
+    token_file.chmod(0o600)
+script = "const helper = " + json.dumps({"url": "http://127.0.0.1:47615/", "token": token_file.read_text().strip()}) + ";" + script
 page = (f'<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(title)}</title>'
         f'<style>{style}</style></head><body><h1>{html.escape(title)}</h1>{content}<script>{script}</script></body></html>')
 open(sys.argv[2], "w", encoding="utf-8").write(page)
 PY
+# The file button needs the helper, which stops by itself when idle
+if grep -q 'class=paths' "$page" && ! curl -s -m 1 -o /dev/null http://127.0.0.1:47615/; then
+  nohup python3 -I "$(dirname "$0")/copy-server.py" >/dev/null 2>&1 &
+fi
 # Reload the tab that already shows this page, so rebuilding a draft does not pile up tabs
 # Every running Chrome is asked by process id, because a test browser may run beside the everyday one
 url=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$page")
