@@ -273,30 +273,5 @@ if grep -q 'class=paths' "$page" && ! curl -s -m 1 -o /dev/null http://127.0.0.1
   nohup python3 -I "$(dirname "$0")/copy-server.py" >/dev/null 2>&1 &
 fi
 # Reload the tab that already shows this page, so rebuilding a draft does not pile up tabs
-# Every running Chrome is asked by process id, because a test browser may run beside the everyday one
-url=$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$page")
-reloaded=""
-for pid in $(pgrep -x "Google Chrome"); do
-  reloaded=$(osascript -l JavaScript - "$pid" "$url" 2>/dev/null <<'JXA'
-function run(argv) {
-  const chrome = Application(Number(argv[0]));
-  for (const win of chrome.windows()) {
-    const tabs = win.tabs();
-    for (let n = 0; n < tabs.length; n++) {
-      if (tabs[n].url() === argv[1]) {
-        tabs[n].reload();
-        win.activeTabIndex = n + 1;
-        win.index = 1;
-        chrome.activate();
-        return "yes";
-      }
-    }
-  }
-  return "";
-}
-JXA
-)
-  [ "$reloaded" = "yes" ] && break
-done
-[ "$reloaded" = "yes" ] || open "$page"
+"$(dirname "$0")/open-or-reload.sh" "$page"
 echo "$page"
