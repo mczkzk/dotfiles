@@ -62,7 +62,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | `/pr-review-respond` | manual | Interactive. Refine reply text |
 | `/scrum-poker` | manual | One-shot. Returns estimate only |
 | `/jira-fetch` | manual | One-shot. Fetches JIRA ticket to `.claude/tasks/` |
-| `/e2e-verify` | manual | Interactive. Verify UI with Playwright, take screenshots. `video` also records the failing step via `/e2e-record` |
+| `/e2e-verify` | manual | Interactive. Verify UI with Playwright, take screenshots. Without a test plan, builds a representative happy path from the diff (or the README and routes) and shows it before running. Starts a local app itself when its URL does not answer (config `start`, the repo's run skill, or `/run`'s patterns) and stops it afterwards. `video` also records the failing step via `/e2e-record` |
 | `/ux-check` | manual/auto | After a visible UI change, before reporting it: screenshots of the whole screen with lifelike content, per state and width, shown to `mczkzk:ux-reviewer`, which is not told why it was built that way. Fix what would mislead, report what pictures cannot show |
 | `/e2e-record` | manual/auto | One-shot. Record a UI flow with Playwright as an mp4 (needs ffmpeg). Standalone, or called by `/e2e-verify video` |
 | `/video-debug` | manual | Extract frames from screen recording for visual debugging |
@@ -73,6 +73,7 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 | `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything (written rules, actual practice counted in full, counter-examples). For root causes, test several hypotheses against each other. Never answer while a checkable item is left unchecked |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual | Interactive. Discuss repo name, create GitHub repo (local-first or GitHub-first) |
+| `/deps-upgrade` | manual/auto | Upgrade the runtime and dependencies of a repo, any ecosystem or several at once (JS/TS, Python, Go, Rust, Ruby, Terraform, Docker base images, GitHub Actions; per-ecosystem commands in `references/ecosystems.md`): runtime first, then in-range updates, then each major on its own, a check and a commit after every step. Checks the vendors' recent security incidents first and does not upgrade during one (also when asked which version of a tool to install). Skips releases younger than 7 days and majors the rest does not support yet (with the reason). Then runs the real thing unless only lint/test tools changed: the repo's E2E tests, else `/e2e-verify` for a web app, else `/run` (Terraform: `plan`, never `apply`). Ends with a PR |
 | `/icon` | manual/auto | Interactive. Make an app or project icon (the current repository's unless told otherwise): collect the real icons of the same kind of app and read their tone, mix in what is particular to this one, show 5 candidates in different directions at real sizes beside the real icons, then turn the chosen one into every file the project needs. Text becomes outlines of an open-licensed font |
 | `/chezmoi-edit` | manual/auto | Auto-resolves chezmoi source path when editing managed files under ~/ |
 

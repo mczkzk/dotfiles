@@ -1,6 +1,7 @@
 # .claude/e2e-verify/config.yaml
 url: "http://localhost:3000"                # default target (single-env case)
 account: "local"                            # default login account key in .claude/config.yaml `accounts`
+start: "pnpm dev"                           # optional: how to start the app when a localhost url does not answer
 
 environments:                               # optional: per-env url + account, select via arg e.g. `/e2e-verify pr dev`
   local: { url: "http://localhost:3000",   account: "local" }

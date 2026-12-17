@@ -15,7 +15,15 @@ Playwright MCP を使って UI 変更を視覚的に検証する。Playwright MC
 3. **Component Gotchas** — 設定の `component-gotchas` パスがあれば Read ツールで読み込む。各項目の `verified:` の日付が 6 か月以上前の項目と `unverified` の項目は、頼る前に今の DOM（必要ならソース）と照合する。
 4. **ターゲット環境決定** — `$ARGUMENTS` のトークンが `environments` のキー（例 `dev`）と一致すればその環境を選び、**そのトークンを `$ARGUMENTS` から除去**する（残りが検証手順の指定）。一致が無ければ top-level `url`（既定=ローカル）。決まった URL にアクセスできること。
    **`video` トークン**も同様に判定して除去する。あれば録画モードを有効にする（下記「Video (optional)」）。
-5. **認証情報（ログイン必須アプリのみ）** — 使う account は、選んだ環境の `account`、無ければ top-level `account`。`.claude/config.yaml` の `accounts.<key>`（email/password）を Read で取得。`accounts` が無ければスキップ。
+5. **アプリの起動（つながらないときだけ）** — URL に `curl -sf <url>` でつながればそのまま進む。つながらないとき:
+   - **localhost / 127.0.0.1 なら自分で起動する**。人に「起動してください」と頼まない。起動の仕方は次の順で決める:
+     1. 設定の `start`（例 `pnpm dev`）
+     2. リポジトリの起動手順スキル（`.claude/skills/*/SKILL.md` のうち、アプリの起動を説明しているもの）。あればその手順どおりに
+     3. どちらも無ければ `/run` の手順（`package.json` の `scripts.dev`、Makefile、README から起動コマンドを探す）
+   - バックグラウンドで起動し、`timeout 60 bash -c 'until curl -sf <url> >/dev/null; do sleep 1; done'` でつながるまで待つ（`sleep` の決め打ちはしない）。起動したことと、止めるためのポートを覚えておく
+   - 起動に失敗したら（つながらない、エラーで落ちる）、出力の最後の数十行を添えて止まり、報告する。依存の入れ直しやコードの書き換えで無理に通さない
+   - **dev / stg など手元以外の URL につながらないときは起動しない**。止まって報告する
+6. **認証情報（ログイン必須アプリのみ）** — 使う account は、選んだ環境の `account`、無ければ top-level `account`。`.claude/config.yaml` の `accounts.<key>`（email/password）を Read で取得。`accounts` が無ければスキップ。
 
 ## Verification Steps の取得
 
@@ -26,7 +34,18 @@ Playwright MCP を使って UI 変更を視覚的に検証する。Playwright MC
 - **`auto` または空** → 以下の優先順位で取得:
   1. `.claude/tasks/{ISSUE-KEY}/review.md` の Verification Steps
   2. PR description の Test Plan (`gh pr view --json body -q .body`)
-  3. 見つからなければユーザーに聞く
+  3. 見つからなければ、**自分で代表的なハッピーパスを組み立てる**（下記）
+  4. 組み立てられなければユーザーに聞く
+
+### シナリオが無いときに組み立てる
+
+人に頼む前に、読めるものから代表的な流れを作る。
+
+- **変更がある場合**（既定のブランチとの差分 `git diff <base>...HEAD`、または作業ツリーの差分）: 差分から、変更が画面に現れる場所（ページ、コンポーネント、それを開くルート）と操作を割り出し、そこを通る流れを組み立てる。変更した画面にたどり着くまでの操作も含める
+- **変更が画面に現れない場合**（依存の更新、設定の変更など）: README、ルーティングの定義、ナビゲーションのメニューから主な画面を選び、各画面を開いて基本の操作を 1 つずつ試すスモーク寄りの流れにする。全画面を網羅しない（5〜8 手順が目安）
+- どちらも、手順ごとに「何をして、何が見えれば OK か」を書く
+- **実行する前に、組み立てた手順の一覧を見せて**から進める。直されたらそれに従う
+- 出力の先頭に「手順は差分（または README など）から組み立てたもの」と書く。PR の Test Plan と取り違えないため
 
 ### UI ステップのフィルタリング
 
@@ -221,6 +240,8 @@ Network の Payload、Console、Performance など **DevTools 自体**を撮る�
 - 出力の該当ステップに `- **Video**: [path]` を足す
 
 ## Post-verification
+
+**自分で起動したアプリを止める** — Setup 5 で起動した場合だけ、`lsof -ti:<port> -sTCP:LISTEN | xargs kill` で止める。初めから動いていたものは止めない。
 
 **Component Gotchas の同期** — 結果レポートを出す前に必ず実行する。追記ではなく同期する:
 
