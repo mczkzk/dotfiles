@@ -21,7 +21,11 @@
 
 - **公開日**: `npm view <名前> time --json` (どの道具でも使える)
 - **周りの対応**: `npm view <他の依存> peerDependencies`、新しい版の `engines`
-- **待ち時間の設定**: pnpm 10.16 以降の `minimumReleaseAge`
+- **待ち時間の設定**: pnpm 10.16 以降の `minimumReleaseAge` (単位は分。7 日は `10080`)。`pnpm-workspace.yaml` に書く (無ければ作る)。待たずに入れるものは `minimumReleaseAgeExclude` に `名前@版` で並べる (名前だけでも、`@scope/*` でも通るが、範囲が広がるので使わない)。本体だけ足すと、同じときに出た部品で `ERR_PNPM_NO_MATURE_MATCHING_VERSION` が出る (biome 2.6.11 なら `@biomejs/cli-<OS>`)。エラーに出た名前を確かめて足し、通るまで繰り返す。設定を入れる前に一度だけ試すなら、コマンドに `--config.minimum-release-age=10080` を付ける。設定は版を新しく選ぶとき (`add`、`update`、ロックファイルに無い依存の `install`) だけ効き、範囲の中に 7 日たった版が無ければエラーで止まる
+  ```yaml
+  minimumReleaseAge: 10080
+  ```
+  npm、yarn、bun にも同じ働きの設定があるかもしれない。使う前に公式の資料で、名前、単位、使える版を確かめてから入れる
 
 ## Python (uv、poetry、pip)
 
