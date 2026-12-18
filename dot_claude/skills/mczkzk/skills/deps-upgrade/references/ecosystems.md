@@ -7,7 +7,7 @@
 ## JS / TS (Node、npm、pnpm、yarn、bun)
 
 - **見分け方**: `package.json`。道具はロックファイルで分かる (`package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` / `bun.lock` または `bun.lockb`)。`package.json` の `packageManager` があれば、その道具と版を使う
-- **実行環境**: Node。上げ先は**最新の LTS** (長期サポート版)。`https://nodejs.org/dist/index.json` を取り、`lts` が付いた中で一番新しい版。セキュリティの告知は `https://nodejs.org/en/feed/vulnerability.xml` (公式の脆弱性フィード) で見る。**index.json の `security` の印だけで判断しない**: 2026-12 の 26.15.1 は重大な脆弱性の修正なのに印が無く、告知はリリースの後に出た。同じメジャー版にもっと新しいパッチ版があれば、まず告知を確かめる
+- **実行環境**: Node。候補は**最新の LTS** (長期サポート版) と、**今と同じメジャー版の最新版** (まだ保守中なら)。両方を SKILL.md の手順 2 の項目で比べる。版と公開日は `https://nodejs.org/dist/index.json` (`lts` の欄に系列の名前が入っていれば LTS)。系列ごとのサポートの段階と終わる日は `https://raw.githubusercontent.com/nodejs/Release/main/schedule.json` (`lts` が Active の始まり、`maintenance` が Maintenance の始まり、`end` がサポートの終わり)。セキュリティの告知は `https://nodejs.org/en/feed/vulnerability.xml` (公式の脆弱性フィード) で見る。**index.json の `security` の印だけで判断しない**: 2026-12 の 26.15.1 は重大な脆弱性の修正なのに印が無く、告知はリリースの後に出た。同じメジャー版にもっと新しいパッチ版があれば、まず告知を確かめる
 - **版を決めている場所**: `.node-version`、`.nvmrc`、`.tool-versions`、`package.json` の `engines` と `volta`、CI の `node-version`、`Dockerfile` の `FROM node:`。`@types/node` を使っていればメジャー番号を Node に合わせる
 - **corepack**: Node 25 からは Node に同梱されない。リポジトリが `corepack pnpm@10` のように corepack で道具を呼んでいるなら、新しい Node に `npm install -g corepack` で入れるか、呼び方を変えるかを聞く。呼び方を変えたら README なども直す
 - **範囲**: `^1.2.3` は先頭の数字が同じなら上げてよい、`~1.2.3` は 2 つ目まで同じなら
@@ -30,7 +30,7 @@
 ## Python (uv、poetry、pip)
 
 - **見分け方**: `pyproject.toml` と `uv.lock` (uv) / `poetry.lock` (poetry) / `requirements*.txt` (pip)
-- **実行環境**: Python。LTS は無い。上げ先は、主な依存が対応している中で一番新しい安定版のマイナー版 (3.x)。出たばかりのマイナー版は、依存のビルド済みの配布物 (wheel) がそろうまで待つ。サポート期間は `https://endoflife.date/api/python.json`
+- **実行環境**: Python。LTS は無い。上げ先は、主な依存が対応している中で一番新しい安定版のマイナー版 (3.x)。出たばかりのマイナー版は、依存のビルド済みの配布物 (wheel) がそろうまで待つ。今と同じマイナー版の最新のパッチ版も候補に入れて比べる (SKILL.md の手順 2)。サポート期間は `https://endoflife.date/api/python.json`
 - **版を決めている場所**: `.python-version`、`pyproject.toml` の `requires-python`、CI の `python-version`、`Dockerfile` の `FROM python:`
 - **範囲**: `~=1.2` は 1.x の 1.2 以上、`>=1.2,<2` など。poetry の `^1.2` は npm と同じ意味
 
@@ -79,7 +79,7 @@
 ## Ruby (bundler)
 
 - **見分け方**: `Gemfile`、`Gemfile.lock`
-- **実行環境**: Ruby。上げ先は保守中の中で一番新しい安定版。`https://endoflife.date/api/ruby.json`
+- **実行環境**: Ruby。候補は保守中の中で一番新しい安定版と、今と同じマイナー版の最新のパッチ版 (SKILL.md の手順 2 で比べる)。`https://endoflife.date/api/ruby.json`
 - **版を決めている場所**: `.ruby-version`、`Gemfile` の `ruby` 行、`.tool-versions`、CI の `ruby-version`、`Dockerfile` の `FROM ruby:`
 - **範囲**: `~> 1.2` は 1.x の 1.2 以上、`~> 1.2.3` は 1.2.x の 1.2.3 以上
 
