@@ -7,7 +7,7 @@
 ## JS / TS (Node、npm、pnpm、yarn、bun)
 
 - **見分け方**: `package.json`。道具はロックファイルで分かる (`package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` / `bun.lock` または `bun.lockb`)。`package.json` の `packageManager` があれば、その道具と版を使う
-- **実行環境**: Node。上げ先は**最新の LTS** (長期サポート版)。`https://nodejs.org/dist/index.json` を取り、`lts` が付いた中で一番新しい版
+- **実行環境**: Node。上げ先は**最新の LTS** (長期サポート版)。`https://nodejs.org/dist/index.json` を取り、`lts` が付いた中で一番新しい版。セキュリティの告知は `https://nodejs.org/en/feed/vulnerability.xml` (公式の脆弱性フィード) で見る。**index.json の `security` の印だけで判断しない**: 2026-12 の 26.15.1 は重大な脆弱性の修正なのに印が無く、告知はリリースの後に出た。同じメジャー版にもっと新しいパッチ版があれば、まず告知を確かめる
 - **版を決めている場所**: `.node-version`、`.nvmrc`、`.tool-versions`、`package.json` の `engines` と `volta`、CI の `node-version`、`Dockerfile` の `FROM node:`。`@types/node` を使っていればメジャー番号を Node に合わせる
 - **corepack**: Node 25 からは Node に同梱されない。リポジトリが `corepack pnpm@10` のように corepack で道具を呼んでいるなら、新しい Node に `npm install -g corepack` で入れるか、呼び方を変えるかを聞く。呼び方を変えたら README なども直す
 - **範囲**: `^1.2.3` は先頭の数字が同じなら上げてよい、`~1.2.3` は 2 つ目まで同じなら
