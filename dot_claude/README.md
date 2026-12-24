@@ -54,31 +54,59 @@ Why a plugin: a personal skill with the same name as a built-in command or bundl
 
 Invoke: `manual` runs only when you type `/name` (the skill sets `disable-model-invocation: true`). `manual/auto` is the default: you can type it, and Claude can also load it on its own when the conversation fits.
 
+### Daily work
+
+| Skill | Invoke | Usage |
+|-------|--------|-------|
+| `/board` | manual/auto | Personal task board in 3 columns, with links to the drafts of each task, built from one `~/work-board/board.json` and published as a private Artifact |
+| `/standup` | manual/auto | Turns rough standup notes into short English and a page with a copy button. Adds nothing the user did not write. Never posts |
+| `/catchup` | manual/auto | Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
+| `/paste-ready-draft` | manual/auto | Turns a draft for Slack, JIRA or GitHub into a page with copy buttons, so pasted text keeps its formatting. Never posts |
+
+### Build
+
+| Skill | Invoke | Usage |
+|-------|--------|-------|
+| `/jira-fetch` | manual/auto | Fetches JIRA ticket to `.claude/tasks/` |
+| `/scrum-poker` | manual/auto | Returns estimate only |
+| `/mczkzk:feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
+| `/spike-branch` | manual/auto | Spike implementation on throwaway branch, document findings, split into subtasks |
+| `/mczkzk:simplify` | manual/auto | Convention check + test → `/simplify` with context |
+
+### Verify
+
+| Skill | Invoke | Usage |
+|-------|--------|-------|
+| `/e2e-verify` | manual/auto | Verify a UI change with Playwright and take screenshots. Starts the local app itself when needed. `video` also records via `/e2e-record` |
+| `/e2e-record` | manual/auto | Record a UI flow with Playwright as an mp4 (needs ffmpeg). Standalone, or called by `/e2e-verify video` |
+| `/ux-check` | manual/auto | After a visible UI change: screenshots shown to a reviewer agent that is not told the design intent, then fix what would mislead |
+| `/video-debug` | manual/auto | Extract frames from screen recording for visual debugging |
+
+### Ship
+
 | Skill | Invoke | Usage |
 |-------|--------|-------|
 | `/commit` | manual/auto | Commits and done |
-| `/mczkzk:feature-dev` | manual | Fetches JIRA/GitHub context, creates plan.md/SPEC.md, launches `/feature-dev:feature-dev` |
-| `/mczkzk:simplify` | manual/auto | Convention check + test → `/simplify` with context |
 | `/create-pr` | manual | Opens a PR with auto-filled template. A repo can ship its own PR skill that supersedes this |
 | `/mczkzk:code-review` | manual | Review of a PR, a branch, uncommitted changes (`--local`) or a path, with the specialist agents the change calls for plus a Codex reviewer |
 | `/pr-review-respond` | manual | Refine reply text |
-| `/scrum-poker` | manual/auto | Returns estimate only |
-| `/jira-fetch` | manual/auto | Fetches JIRA ticket to `.claude/tasks/` |
-| `/e2e-verify` | manual/auto | Verify a UI change with Playwright and take screenshots. Starts the local app itself when needed. `video` also records via `/e2e-record` |
-| `/ux-check` | manual/auto | After a visible UI change: screenshots shown to a reviewer agent that is not told the design intent, then fix what would mislead |
-| `/e2e-record` | manual/auto | Record a UI flow with Playwright as an mp4 (needs ffmpeg). Standalone, or called by `/e2e-verify video` |
-| `/video-debug` | manual/auto | Extract frames from screen recording for visual debugging |
-| `/visual-explainer` | manual/auto | Explain a mechanism, cause or open question as one HTML report with screenshots, diagrams and measured numbers (private Artifact, optional PDF) |
-| `/catchup` | manual/auto | Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
-| `/spike-branch` | manual/auto | Spike implementation on throwaway branch, document findings, split into subtasks |
-| `/paste-ready-draft` | manual/auto | Turns a draft for Slack, JIRA or GitHub into a page with copy buttons, so pasted text keeps its formatting. Never posts |
+
+### Investigate and explain
+
+| Skill | Invoke | Usage |
+|-------|--------|-------|
 | `/dig` | manual/auto | Before answering a factual question, or before running or requesting an operation, check everything that can be checked without changing anything. For root causes, test several hypotheses |
-| `/cc-reference` | manual/auto | Check docs before writing config |
-| `/new-repo` | manual/auto | Discuss repo name, create GitHub repo (local-first or GitHub-first) |
-| `/deps-upgrade` | manual/auto | Upgrade the runtime and dependencies of a repo in any ecosystem, one step at a time with a check after each, ending with a PR. Waits out vendor security incidents and releases younger than 7 days |
-| `/icon` | manual/auto | Make an app or project icon: study real icons of the same kind, show 5 candidates at real sizes, then export every file the project needs |
-| `/board` | manual/auto | Personal task board in 3 columns plus the daily standup text, built from one `~/work-board/board.json` and published as a private Artifact |
+| `/visual-explainer` | manual/auto | Explain a mechanism, cause or open question as one HTML report with screenshots, diagrams and measured numbers (private Artifact, optional PDF) |
+
+### Environment and repositories
+
+| Skill | Invoke | Usage |
+|-------|--------|-------|
 | `/chezmoi-edit` | manual/auto | Auto-resolves chezmoi source path when editing managed files under ~/ |
+| `/cc-reference` | manual/auto | Check docs before writing config |
+| `/deps-upgrade` | manual/auto | Upgrade the runtime and dependencies of a repo in any ecosystem, one step at a time with a check after each, ending with a PR. Waits out vendor security incidents and releases younger than 7 days |
+| `/new-repo` | manual/auto | Discuss repo name, create GitHub repo (local-first or GitHub-first) |
+| `/icon` | manual/auto | Make an app or project icon: study real icons of the same kind, show 5 candidates at real sizes, then export every file the project needs |
 
 ## Development Workflow
 

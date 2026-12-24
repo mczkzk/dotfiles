@@ -88,7 +88,10 @@ def render(lines, gap=False):
             flush()
             ordered = not line.startswith("- ")
             items = []
-            while i < len(lines) and re.match(r"^(- |\d+\. )", lines[i]):
+            # A numbered line and a bullet right below it are two lists, and the next number continues from its own value
+            kind = r"^\d+\. " if ordered else r"^- "
+            first = int(line.split(".")[0]) if ordered else 1
+            while i < len(lines) and re.match(kind, lines[i]):
                 item = inline(re.sub(r"^(- |\d+\. )", "", lines[i]))
                 i += 1
                 # Indented bullets right below an item become its sub-list (one level)
@@ -98,7 +101,8 @@ def render(lines, gap=False):
                     i += 1
                 items.append(f"<li>{item}" + ("<ul>" + "".join(sub) + "</ul>" if sub else "") + "</li>")
             tag = "ol" if ordered else "ul"
-            add(f"<{tag}>" + "".join(items) + f"</{tag}>")
+            start = f' start="{first}"' if first != 1 else ""
+            add(f"<{tag}{start}>" + "".join(items) + f"</{tag}>")
             continue
         heading = re.match(r"^(#{1,6})\s+(.*)", line)
         if heading:
@@ -162,6 +166,13 @@ def card(heading, lines, gap=True):
             f'<div class=caption>コピーされる本文</div><div class=post>{render(lines, gap)}</div></section>')
 
 lines = body.strip().split("\n")
+# A "#" line inside a code block is a comment of that code, not a heading
+in_code, fenced = set(), False
+for n, l in enumerate(lines):
+    if l.startswith("```"):
+        fenced = not fenced
+    elif fenced:
+        in_code.add(n)
 # Slack rewrites these on paste, so warn before the draft is copied
 for n, l in enumerate(lines, 1):
     if re.match(r"^\*\*\d+\. ", l):
@@ -169,13 +180,13 @@ for n, l in enumerate(lines, 1):
     if re.search(r"\d:\d{2}:\d", l):
         print(f"warning line {n}: a time with seconds like 17:18:19 turns :18: into an emoji in Slack (drop the seconds)", file=sys.stderr)
 starts =[i for i, l in enumerate(lines)
-          if l.startswith("### ") and i + 1 < len(lines) and lines[i + 1].startswith("> ")]
+          if i not in in_code and l.startswith("### ") and i + 1 < len(lines) and lines[i + 1].startswith("> ")]
 if starts:
     parts = [render(lines[:starts[0]])]
     for n, s in enumerate(starts):
         end = starts[n + 1] if n + 1 < len(starts) else len(lines)
         # A level 1 or 2 heading ends the post and continues as plain page content
-        stop = next((j for j in range(s + 1, end) if re.match(r"^#{1,2}\s", lines[j])), end)
+        stop = next((j for j in range(s + 1, end) if j not in in_code and re.match(r"^#{1,2}\s", lines[j])), end)
         parts.append(card(lines[s][4:], lines[s + 1:stop]))
         parts.append(render(lines[stop:end]))
     content = "".join(parts)
