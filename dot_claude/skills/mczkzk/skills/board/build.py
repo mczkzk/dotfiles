@@ -8,7 +8,10 @@ import datetime
 import html
 import json
 import os
+import pathlib
+import re
 import sys
+import urllib.parse
 
 path = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/work-board/board.json")
 board = json.load(open(path, encoding="utf-8"))
@@ -22,6 +25,17 @@ def ticket_url(key):
 esc = html.escape
 
 
+def draft_html(draft):
+    """Link to one post on a page made by md-to-html.sh. draft is "<page path>#<post title without the number>"."""
+    page_path, title = draft.split("#", 1)
+    page_path = pathlib.Path(page_path).expanduser()
+    anchor = re.sub(r"\s+", "-", title.strip())
+    if not page_path.is_file() or f'id="{esc(anchor)}"' not in page_path.read_text(encoding="utf-8"):
+        print(f"warning: draft not found (posted, or renamed?): {draft}", file=sys.stderr)
+    url = page_path.as_uri() + "#" + urllib.parse.quote(anchor)
+    return f'<div class="draft">下書き: <a href="{esc(url)}" target="drafts">{esc(title)}</a></div>'
+
+
 def item_html(item):
     parts = ["<li>"]
     if item.get("area"):
@@ -32,6 +46,7 @@ def item_html(item):
     if item.get("body"):
         parts.append(f'<div>{item["body"]}</div>')  # body is trusted HTML written by the board owner
     keys = " ".join(f'<a href="{esc(ticket_url(k))}">{esc(k)}</a>' for k in item.get("tickets", []))
+    parts.extend(map(draft_html, item.get("drafts", [])))
     if keys:
         parts.append(f'<div class="keys">{keys}</div>')
     return "".join(parts) + "</li>"
@@ -75,7 +90,7 @@ page = f"""<title>{esc(board["title"])}</title>
   .col li {{ border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }}
   .area {{ display: block; color: var(--sub); font-size: 12px; }}
   .en {{ color: var(--sub); font-size: 13px; font-style: italic; }}
-  .keys {{ font-size: 13px; }}
+  .keys, .draft {{ font-size: 13px; }}
   .keys a {{ margin-right: 8px; white-space: nowrap; }}
   .pages-title {{ font-size: 17px; margin: 28px 0 8px; }}
   .pages {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px 16px; }}
@@ -88,6 +103,10 @@ page = f"""<title>{esc(board["title"])}</title>
   <div class="board">{"".join(columns)}</div>
   {'<h2 class="pages-title">解説ページ</h2><div class="pages">' + pages + "</div>" if pages else ""}
 </main>
+<script>
+  // Browsers block links to local files from a published page, so only the title stays there
+  if (location.protocol !== "file:") document.querySelectorAll(".draft a").forEach((a) => a.replaceWith(a.textContent));
+</script>
 """
 
 open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8").write(page)

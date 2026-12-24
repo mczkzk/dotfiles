@@ -12,6 +12,7 @@
 #   A note "> 添付 <path>" (one file per line, relative to the draft) lists a file to attach.
 #   The post then gets a button that puts those files on the clipboard through copy-server.py
 #   (a page cannot copy files itself). Without the server it copies the command to run instead.
+#   Each post can be linked as <page>.html#<title without the number, spaces as ->.
 #   A "### " heading without notes stays a normal heading inside the post,
 #   and a page without any post heading is one post (kept as before, for JIRA comments).
 #   Posts get an empty line between blocks separated by a blank line, because Slack drops paragraph spacing on paste.
@@ -128,6 +129,8 @@ def card(heading, lines, gap=True):
             notes.append(f"<div class=note>{inline(lines[0][2:])}</div>")
         lines = lines[1:]
     head = f"<h3>{inline(heading)}</h3>" if heading else ""
+    # Other pages link to one post. The number changes when posts are reordered, so the address uses only the title
+    anchor = html.escape(re.sub(r"\s+", "-", re.sub(r"^\d+\. ", "", heading).strip()))
     # GitHub fields take Markdown, not pasted formatting, so the source is kept for a second button
     source = html.escape("\n".join(lines).strip())
     # Same look for every copy button: the hint beside it says where that format fits best
@@ -150,7 +153,7 @@ def card(heading, lines, gap=True):
     label = "① 本文" if attachments else "本文"
     # The notes say when and where to post, so they must not be skipped on the way to the buttons
     notes = f'<div class=notes>{"".join(notes)}</div>' if notes else ""
-    return (f'<section class=card>{head}{notes}'
+    return (f'<section class=card id="{anchor}">{head}{notes}'
             f'<div class=group><span class=label>{label}</span><div class=cell>'
             f'<div class=line>{button("copyPost(this)", "リッチテキストをコピー")}<span class=hint>おすすめ Slack、JIRA など</span></div>'
             f'<div class=line>{button("copyText(this, &#39;.source&#39;)", "Markdown をコピー")}<span class=hint>おすすめ GitHub など</span></div>'
@@ -182,7 +185,7 @@ else:
 style = """body{font:15px/1.6 -apple-system,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1c1f24;background:#fff}
 table{border-collapse:collapse;margin:8px 0}th,td{border:1px solid #c8ccd2;padding:4px 10px;text-align:left}
 th{background:#eef1f5}img{max-width:100%;border:1px solid #d9dee5}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #c8ccd2;color:#5b6470}
-.card{border:1px solid #d9dee5;border-radius:8px;padding:12px 16px;margin:16px 0}.card h3{margin:0 0 6px}
+.card{border:1px solid #d9dee5;border-radius:8px;padding:12px 16px;margin:16px 0}.card h3{margin:0 0 6px}.card:target{border:2px solid #1d6fd6}
 .notes{background:#fff8e1;border-left:3px solid #d99a00;border-radius:0 4px 4px 0;padding:6px 10px;margin-top:6px}.note{color:#3d3a2e;font-size:13px;overflow-wrap:anywhere}
 .caption{margin-top:14px;font-size:12px;font-weight:600;color:#5b6470}.post{border:1px solid #d9dee5;border-radius:6px;background:#fafbfc;margin-top:4px;padding:8px 12px;overflow-wrap:anywhere}
 button{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 16px;box-sizing:border-box;border:1px solid #1d6fd6;background:#1d6fd6;color:#fff;border-radius:6px;cursor:pointer;white-space:nowrap}

@@ -14,7 +14,8 @@ function run(argv) {
   for (const win of chrome.windows()) {
     const tabs = win.tabs();
     for (let n = 0; n < tabs.length; n++) {
-      if (tabs[n].url() === argv[1]) {
+      // A tab opened from a link to one post has "#..." at the end
+      if (tabs[n].url().split('#')[0] === argv[1]) {
         tabs[n].reload();
         win.activeTabIndex = n + 1;
         win.index = 1;
