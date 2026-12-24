@@ -72,7 +72,7 @@ Invoke: `manual` runs only when you type `/name` (the skill sets `disable-model-
 | `/catchup` | manual/auto | Rebuilds context on the current branch's task from `.claude/tasks/`, git, and the PR, then reports progress and the next step |
 | `/spike-branch` | manual/auto | Spike implementation on throwaway branch, document findings, split into subtasks |
 | `/paste-ready-draft` | manual/auto | Turns a draft for Slack, JIRA or GitHub into a page with copy buttons, so pasted text keeps its formatting. Never posts |
-| `/dig` | manual/auto | Before answering a factual question, check everything that can be checked without changing anything. For root causes, test several hypotheses |
+| `/dig` | manual/auto | Before answering a factual question, or before running or requesting an operation, check everything that can be checked without changing anything. For root causes, test several hypotheses |
 | `/cc-reference` | manual/auto | Check docs before writing config |
 | `/new-repo` | manual/auto | Discuss repo name, create GitHub repo (local-first or GitHub-first) |
 | `/deps-upgrade` | manual/auto | Upgrade the runtime and dependencies of a repo in any ecosystem, one step at a time with a check after each, ending with a PR. Waits out vendor security incidents and releases younger than 7 days |
